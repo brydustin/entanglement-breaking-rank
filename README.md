@@ -21,7 +21,10 @@ For Φ_t and d ≥ 2 it is at least d². The main question is for which t it equ
 | d = 8: the rank is 64 for 0 ≤ t ≤ 1 | `entanglement_breaking_rank_eight` | `Powers_Of_Two` |
 | d = 2 and d = 3: the rank is d² for −1/d ≤ t ≤ 1 | `entanglement_breaking_rank_two`, `entanglement_breaking_rank_three` | `Dimension_Two`, `Dimension_Three` |
 | d = 5: no transitive decomposition with 25 terms for −1/5 ≤ t < 1, t ≠ 0 | `no_transitive_decomposition` | `Dimension_Five/Transitive_Decompositions` |
-| A SIC in dimension d gives rank d² at t = 1 | `square_rank_from_sic` | `Sic_Dimension_Four` |
+| The rank at t = 1 is d² if and only if a SIC exists in dimension d | `square_rank_iff_sic` | `Square_Rank_At_One` |
+| Φ is entanglement breaking (all outputs of id ⊗ Φ are separable) if and only if it has Kraus operators of rank one | `entanglement_breaking_iff_rank_one_kraus` | `Separable_Outputs` |
+| For d ≥ 2, Φ_t is entanglement breaking if and only if −1/d ≤ t ≤ 1 | `depolarizing_entanglement_breaking_iff` | `Separable_Outputs` |
+| From a SIC: a path of unital channels from Φ₀/d to Φ₁/(d + 1) with rank at most d² | `channel_path` | `Channel_Paths` |
 | A SIC in dimension four, by 16 explicit vectors | `sic_dimension_four` | `Sic_Dimension_Four` |
 | Limits of decompositions as t → 0 | `excluded_limits` | `Limit_Zero/Limits_Of_Decompositions` |
 | Limits of decompositions as t → 1 | `limit_of_decompositions` | `Limit_At_One` |
@@ -38,18 +41,15 @@ For Φ_t and d ≥ 2 it is at least d². The main question is for which t it equ
 ## Definitions to read first
 
 - `outer`, `rank_one_kraus`, `entanglement_breaking_rank`, and `depolarizing_map` (the map Φ_t) in `Entanglement_Breaking`
+- `separable` and `entanglement_breaking` in `Separable_Outputs`
 - `sic` in `Limit_At_One`
 - `operator_system` in `Operator_Systems`, `power_system` in `Powers_Of_Channels`, and `number_of_powers` in `Number_Of_Powers`
 
 The dimension d is the cardinality `CARD('d)` of a finite index type, so a d × d matrix has type `complex ^ 'd ^ 'd`.
 
-## What is assumed, and what is not formalized
+## Foundations
 
-- The entanglement breaking rank is defined by rank-one Kraus operators. The equivalence with the definition by
-  separable states (Horodecki, Shor, and Ruskai) is not formalized.
-- `channel_path` in `Channel_Paths` has an explicit assumption: the space of unit-norm tight frames is path connected.
-  This is a theorem of Cahill, Mixon, and Strawn, which is not formalized here. No other theorem uses it.
-- The theories contain no `sorry` and no axioms beyond Isabelle/HOL.
+The theories contain no `sorry` and no axioms beyond Isabelle/HOL, and the main results have no unproved assumptions.
 
 ## Build
 

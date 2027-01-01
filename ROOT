@@ -113,6 +113,8 @@ session Entanglement_Breaking_Rank = "HOL-Analysis" +
     Small_Dimension_Pairs
     Number_Of_Powers
     Sic_Dimension_Four
+    Square_Rank_At_One
+    Separable_Outputs
 
 session Entanglement_Breaking_Rank_Dimension_Three in Dimension_Three = Entanglement_Breaking_Rank +
   description "

@@ -4,8 +4,8 @@ begin
 
 section \<open>The entanglement breaking rank\<close>
 
-text \<open>A map $\Phi$ on $M_d$ is entanglement breaking if $\Phi(X)=\sum_kR_kXR_k^*$ with matrices
-$R_k=xy^*$ of rank one.  The least number of terms is the entanglement breaking rank.  Zero vectors
+text \<open>A map $\Phi$ on $M_d$ is entanglement breaking if and only if $\Phi(X)=\sum_kR_kXR_k^*$ with matrices
+$R_k=xy^*$ of rank one.  The theory \<open>Separable_Outputs\<close> proves this equivalence.  The least number of terms is the entanglement breaking rank.  Zero vectors
 are allowed.  They do not change the least number, and a map that has such a list of length $m$ has
 one of every length $n\ge m$.\<close>
 
