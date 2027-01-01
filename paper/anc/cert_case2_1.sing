@@ -1,0 +1,9 @@
+ring r=(0,g),(u1,u2,u3,v1,v2,v3,T),dp; minpoly=g^2-g-1; option(redSB);
+poly w=g+2; poly c1=u2*v3-u3*v2; poly c2=u3*v1-u1*v3; poly c3=u1*v2-u2*v1; ideal I=u1^2+u2^2+u3^2+v1^2+v2^2+v3^2-1,u1*v1+u2*v2+u3*v3,
+(5*((0)*u1+(1)*u2+(g)*u3)^2+5*((0)*v1+(1)*v2+(g)*v3)^2-w)^2-20*w*((0)*c1+(1)*c2+(g)*c3)^2-T*w^2,
+(5*((0)*u1+(1)*u2+(-g)*u3)^2+5*((0)*v1+(1)*v2+(-g)*v3)^2-w)^2-20*w*((0)*c1+(1)*c2+(-g)*c3)^2-T*w^2,
+(5*((1)*u1+(g)*u2+(0)*u3)^2+5*((1)*v1+(g)*v2+(0)*v3)^2-w)^2-20*w*((1)*c1+(g)*c2+(0)*c3)^2-T*w^2,
+(5*((1)*u1+(-g)*u2+(0)*u3)^2+5*((1)*v1+(-g)*v2+(0)*v3)^2-w)^2-20*w*((1)*c1+(-g)*c2+(0)*c3)^2-T*w^2,
+(5*((g)*u1+(0)*u2+(1)*u3)^2+5*((g)*v1+(0)*v2+(1)*v3)^2-w)^2-20*w*((g)*c1+(0)*c2+(1)*c3)^2-T*w^2,
+(5*((-g)*u1+(0)*u2+(1)*u3)^2+5*((-g)*v1+(0)*v2+(1)*v3)^2-w)^2-20*w*((-g)*c1+(0)*c2+(1)*c3)^2-T*w^2; 
+ideal J=T-16; matrix C=lift(I,J); matrix Z=matrix(I)*C-matrix(J); int ok=1; int i; for(i=1;i<=ncols(Z);i++){ if(Z[1,i]!=0){ok=0;} } "case2: T-16 in ideal, identity checked:",ok," cofactors nonzero:",size(C); quit;

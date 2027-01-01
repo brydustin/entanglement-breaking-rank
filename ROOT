@@ -115,6 +115,10 @@ session Entanglement_Breaking_Rank = "HOL-Analysis" +
     Sic_Dimension_Four
     Square_Rank_At_One
     Separable_Outputs
+    Unit_Norm_Frames
+    Sign_Patterns
+    Semialgebraic_Sets
+    Semialgebraic_Square_Rank
 
 session Entanglement_Breaking_Rank_Dimension_Three in Dimension_Three = Entanglement_Breaking_Rank +
   description "

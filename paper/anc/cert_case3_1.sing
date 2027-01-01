@@ -1,0 +1,16 @@
+ring r=(0,g),(a1,b1,h1,a2,b2,h2,c,s,W,T),dp; minpoly=g^2-g-1; option(redSB);
+poly w=g+2; ideal I=W^2*w-1,c^2+s^2-1,h1^2-4*(a1*(1-a1)-b1^2),h2^2-4*(a2*(1-a2)-b2^2); poly nn;poly mm;poly qq;
+nn=W*W*((1)+g*(g)); qq=W*(c*(0)+s*W*(-g*(1)+(g))); mm=W*(-s*(0)+c*W*(-g*(1)+(g)));
+poly A1=5*(a1*nn^2+2*b1*nn*mm+(1-a1)*mm^2)-1; poly A2=5*(a2*nn^2+2*b2*nn*mm+(1-a2)*mm^2)-1; I=I,A1*A2+5*h1*h2*qq^2-T,(A1*h2+A2*h1)*qq; kill A1,A2;
+nn=W*W*((1)+g*(-g)); qq=W*(c*(0)+s*W*(-g*(1)+(-g))); mm=W*(-s*(0)+c*W*(-g*(1)+(-g)));
+poly A1=5*(a1*nn^2+2*b1*nn*mm+(1-a1)*mm^2)-1; poly A2=5*(a2*nn^2+2*b2*nn*mm+(1-a2)*mm^2)-1; I=I,A1*A2+5*h1*h2*qq^2-T,(A1*h2+A2*h1)*qq; kill A1,A2;
+nn=W*W*((g)+g*(0)); qq=W*(c*(1)+s*W*(-g*(g)+(0))); mm=W*(-s*(1)+c*W*(-g*(g)+(0)));
+poly A1=5*(a1*nn^2+2*b1*nn*mm+(1-a1)*mm^2)-1; poly A2=5*(a2*nn^2+2*b2*nn*mm+(1-a2)*mm^2)-1; I=I,A1*A2+5*h1*h2*qq^2-T,(A1*h2+A2*h1)*qq; kill A1,A2;
+nn=W*W*((-g)+g*(0)); qq=W*(c*(1)+s*W*(-g*(-g)+(0))); mm=W*(-s*(1)+c*W*(-g*(-g)+(0)));
+poly A1=5*(a1*nn^2+2*b1*nn*mm+(1-a1)*mm^2)-1; poly A2=5*(a2*nn^2+2*b2*nn*mm+(1-a2)*mm^2)-1; I=I,A1*A2+5*h1*h2*qq^2-T,(A1*h2+A2*h1)*qq; kill A1,A2;
+nn=W*W*((0)+g*(1)); qq=W*(c*(g)+s*W*(-g*(0)+(1))); mm=W*(-s*(g)+c*W*(-g*(0)+(1)));
+poly A1=5*(a1*nn^2+2*b1*nn*mm+(1-a1)*mm^2)-1; poly A2=5*(a2*nn^2+2*b2*nn*mm+(1-a2)*mm^2)-1; I=I,A1*A2+5*h1*h2*qq^2-T,(A1*h2+A2*h1)*qq; kill A1,A2;
+nn=W*W*((0)+g*(1)); qq=W*(c*(-g)+s*W*(-g*(0)+(1))); mm=W*(-s*(-g)+c*W*(-g*(0)+(1)));
+poly A1=5*(a1*nn^2+2*b1*nn*mm+(1-a1)*mm^2)-1; poly A2=5*(a2*nn^2+2*b2*nn*mm+(1-a2)*mm^2)-1; I=I,A1*A2+5*h1*h2*qq^2-T,(A1*h2+A2*h1)*qq; kill A1,A2;
+
+ideal J=T*(T-16); matrix C=lift(I,J); matrix Z=matrix(I)*C-matrix(J); int ok=1; int i; for(i=1;i<=ncols(Z);i++){ if(Z[1,i]!=0){ok=0;} } "case3: T*(T-16) in ideal, identity checked:",ok," cofactors nonzero:",size(C); quit;
