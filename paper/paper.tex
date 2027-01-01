@@ -6,7 +6,8 @@
 \usepackage{tikz}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.17}
-\usetikzlibrary{arrows.meta}
+\usetikzlibrary{arrows.meta,patterns}
+\usepackage{graphicx}
 \usepackage[hidelinks]{hyperref}
 \numberwithin{equation}{section}
 \newtheorem{theorem}{Theorem}[section]
@@ -33,6 +34,9 @@
 \newcommand{\adj}{\operatorname{adj}}\newcommand{\im}{\operatorname{Im}}\newcommand{\re}{\operatorname{Re}}
 \newcommand{\sig}{\boldsymbol\sigma}\newcommand{\vs}{\varsigma}\newcommand{\nb}{\mathcal N}\newcommand{\Pa}{\mathcal P}
 \newcommand{\sums}{\textstyle\sum'}
+% \isa{theory}{theorem}{line}: an icon that links to a formal proof
+\newcommand{\isalogo}{\raisebox{-0.35ex}{\includegraphics[height=2.3ex]{isabelle_logo.png}}}
+\newcommand{\isa}[3]{\href{https://github.com/brydustin/entanglement-breaking-rank/blob/71be3e19630a968c3ab7d6b95590987e87812aeb/#1.thy\#L#3}{\isalogo}}
 \title[Entanglement breaking rank and operator systems of powers]{Entanglement breaking rank and\\ operator systems of powers of quantum channels}
 \author{Dustin Bryant}
 \address{Independent, Houston, Texas, United States}
@@ -50,6 +54,8 @@ We study two problems on quantum channels posed by Paulsen. The first concerns t
 
 In a lecture in March 2026 Paulsen posed four problems about quantum channels \cite{P}. This paper studies two of them. Part 1 is about the entanglement breaking rank of a family of maps that is related to the existence of SICs. Part 2 is about the operator system of a channel and of its powers. The two parts can be read independently, and each has its own notation.
 
+The results are also formalized in the proof assistant Isabelle/HOL \cite{NPW}. The icon \isalogo\ next to a statement is a link to the corresponding formal theorem. If a statement has several icons, then the formal theorems cover it together. A formal proof can differ from the proof in the text. Section \ref{sec:trust} describes what is formalized.
+
 The other two problems concern the PPT-squared conjecture and the mixed-unitary rank of quantum channels. We do not treat them here, but there has been recent work on both. The PPT-squared conjecture is false. A counterexample with maps between $M_{10}$ and $M_6$ was given in \cite{OAI}, and it is reproduced with an exact certificate in \cite[Section S13]{DBH}. Correia and Faisal \cite{CF} showed that no fixed number of iterations is enough for all PPT channels. The mixed-unitary rank was studied by Girard et al.\ \cite{GLL}, who conjectured that it is minimal for the symmetric Werner--Holevo channel in every odd dimension. Ma \cite{Ma} announced a computer-assisted proof for all odd dimensions up to $67$, and Silver \cite{Si} announced a proof for all dimensions. For the largest mixed-unitary rank at a given Choi rank $r$, Hughes \cite{Hu} announced the lower bound $(r-1)^2+1$ for $r\ge3$, and Nicolas \cite{Ni} announced the exact value $r^2-r-1$ for $r\ge6$. We have not checked the proofs in \cite{Ma,Si,Hu,Ni}.
 
 Throughout, $M_d$ is the algebra of complex $d\times d$ matrices, and inner products are linear in the second variable. A \emph{channel} is a completely positive trace-preserving map $\Phi:M_d\to M_r$. It has the form $\Phi(X)=\sum_iA_iXA_i^*$, and the $A_i$ are called Kraus operators of $\Phi$.
@@ -58,13 +64,36 @@ Throughout, $M_d$ is the algebra of complex $d\times d$ matrices, and inner prod
 
 For $-1/d\le t\le1$ let
 \[ \Phi_t:M_d\to M_d,\qquad \Phi_t(X)=\Tr(X)I+tX .\]
-The map $\Phi_t/(d+t)$ is a channel. A completely positive map is entanglement breaking if and only if it has Kraus operators of rank one \cite{HSR}, and $\Phi_t$ has this property for exactly these values of $t$ \cite{LH}.
+The map $\Phi_t/(d+t)$ is a channel. A completely positive map is entanglement breaking if and only if it has Kraus operators of rank one \cite{HSR}~\isa{Separable_Outputs}{entanglement_breaking_iff_rank_one_kraus}{151}, and $\Phi_t$ has this property for exactly these values of $t$ \cite{LH}~\isa{Separable_Outputs}{depolarizing_entanglement_breaking_iff}{211}.
 
-\begin{definition}
+\begin{definition}\isa{Entanglement_Breaking}{entanglement_breaking_rank}{20}
 The \emph{entanglement breaking rank} $\ebr(\Phi)$ of an entanglement breaking map $\Phi$ is the least $N$ such that $\Phi(X)=\sum_{k=1}^NR_kXR_k^*$ with every $R_k$ of rank one.
 \end{definition}
 
-A \emph{SIC} in $\C^d$ is a set of $d^2$ unit vectors $s_k$ with $\abs{\ip{s_j}{s_k}}^2=1/(d+1)$ for $j\ne k$. Zauner's conjecture says that a SIC exists in every dimension \cite{Z,RBSC}. Pandey, Paulsen, Prakash, and Rahaman \cite{PPPR} proved that $\ebr(\Phi_1)=d^2$ if and only if a SIC exists in $\C^d$. This suggests an approach to Zauner's conjecture by perturbation in $t$, and it led to the following two conjectures in \cite{P}.
+\noindent Figure \ref{fig:measure} shows the meaning of the number $N$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,every node/.style={font=\small}]
+\node (in) at (-2.6,0) {$X$};
+\draw[thick] (-1.1,-1.3) rectangle (1.1,1.3);
+\draw (-0.62,0.02) arc[start angle=160,end angle=20,radius=0.66];
+\draw[->] (0,-0.3) -- (0.42,0.62);
+\node at (0,-0.75) {measure};
+\draw[->,thick] (in) -- (-1.1,0);
+\foreach \y/\l in {1.0/1,0.35/2,-1.0/N} {
+  \draw[dashed,->] (1.1,\y) -- node[above,inner sep=1.5pt] {$\l$} (3.1,\y);
+  \draw[thick] (3.1,\y-0.22) rectangle (5.0,\y+0.22);
+  \node at (4.05,\y) {prepare $x_{\l}$};
+  \draw[->,thick] (5.0,\y) -- (6.1,\y) node[right] {$x_{\l}x_{\l}^*$};}
+\node at (2.1,-0.2) {$\vdots$};
+\node at (4.0,-0.2) {$\vdots$};
+\node at (6.45,-0.2) {$\vdots$};
+\end{tikzpicture}
+\caption{An entanglement breaking map with $N$ terms. If $R_k=x_ky_k^*$, then $\Phi(X)=\sum_k\ip{y_k}{Xy_k}\,x_kx_k^*$. The input is measured with the vectors $y_k$, and the state $x_k$ is prepared when the outcome is $k$. Only the number $k$ passes from the left to the right (dashed arrows). The entanglement breaking rank is the least possible number of outcomes.}\label{fig:measure}
+\end{figure}
+
+A \emph{SIC} in $\C^d$ is a set of $d^2$ unit vectors $s_k$ with $\abs{\ip{s_j}{s_k}}^2=1/(d+1)$ for $j\ne k$. Zauner's conjecture says that a SIC exists in every dimension \cite{Z,RBSC}. Pandey, Paulsen, Prakash, and Rahaman \cite{PPPR} proved that $\ebr(\Phi_1)=d^2$ if and only if a SIC exists in $\C^d$~\isa{Square_Rank_At_One}{square_rank_iff_sic}{89}. This suggests an approach to Zauner's conjecture by perturbation in $t$, and it led to the following two conjectures in \cite{P}.
 
 \begin{conjecture}\label{conj:one}
 $\ebr(\Phi_t)=d^2$ for all $-1/d\le t\le1$.
@@ -76,21 +105,21 @@ There are continuous functions $x_k,y_k:[0,1]\to\C^d$, $1\le k\le d^2$, such tha
 
 \noindent In \cite{PPPR} the conjectures are stated for $0\le t\le1$ and proved for $d=2,3$. Our first result is that both conjectures are false in dimension four. Our second result is that the published forms of both are true in dimension eight.
 
-\begin{theorem}\label{thm:main}
+\begin{theorem}\label{thm:main}\isa{Rank_Bounds}{entanglement_breaking_rank_four}{25}
 Let $d=4$. Then $\ebr(\Phi_t)\ge17$ for all $t\ne0$ with $-\frac14\le t<1$.
 \end{theorem}
 
-For $t=0$ the rank is $16$, since $\Tr(X)I=\sum_{i,j}(e_ie_j^*)X(e_ie_j^*)^*$ for the standard basis. For $t=1$ the rank is $16$, since a SIC exists in $\C^4$ \cite{Z,RBSC}. So for $d=4$ the equality in Conjecture \ref{conj:one} holds only at $t=0$ and $t=1$. The theorem has the following consequences.
+For $t=0$ the rank is $16$, since $\Tr(X)I=\sum_{i,j}(e_ie_j^*)X(e_ie_j^*)^*$ for the standard basis. For $t=1$ the rank is $16$, since a SIC exists in $\C^4$ \cite{Z,RBSC}. So for $d=4$ the equality in Conjecture \ref{conj:one} holds only at $t=0$ and $t=1$~\isa{Sic_Dimension_Four}{rank_sixteen_dimension_four}{171}. The theorem has the following consequences.
 \begin{itemize}
 \item Conjecture \ref{conj:one} is false, also in the published form for $0\le t\le1$.
-\item Conjecture \ref{conj:two} is false for $d=4$, because a path as in that conjecture gives $\ebr(\Phi_t)\le16$ for every $t\in[0,1]$.
+\item Conjecture \ref{conj:two} is false for $d=4$, because a path as in that conjecture gives $\ebr(\Phi_t)\le16$ for every $t\in[0,1]$~\isa{Excluded_Paths}{no_path_dimension_four}{26}.
 \item The existence of a SIC in dimension $d$ does not imply $\ebr(\Phi_{-1/d})=d^2$. This answers one direction of a question in \cite{P}.
 \item Paulsen \cite{P} asked whether there is an interval near $0$ with $\ebr(\Phi_t)=d^2$. For $d=2,3$ there is one by \cite{PPPR}. For $d=4$ there is none. Theorem \ref{thm:pow2} gives one for $d=8,16,32,\dots$
 \end{itemize}
 
 The channels $\Phi_t/(d+t)$ with $0\le t\le1$ form the line segment from $\Phi_0/d$ to $\Phi_1/(d+1)$. For $d=4$ the rank is $16$ at both ends of this segment and at least $17$ at all other points. Paulsen pointed out to us that the ends can nevertheless be joined by another path on which the rank does not exceed $d^2$, whenever a SIC exists.
 
-\begin{proposition}[Paulsen]\label{prop:path}
+\begin{proposition}[Paulsen]\label{prop:path}\isa{Channel_Paths}{channel_path}{355}
 Suppose that a SIC exists in $\C^d$. Then there is a continuous family of unital channels $\Psi_s:M_d\to M_d$, $0\le s\le1$, with $\Psi_0=\Phi_0/d$, $\Psi_1=\Phi_1/(d+1)$, and $\ebr(\Psi_s)\le d^2$ for all $s$.
 \end{proposition}
 \begin{proof}
@@ -103,15 +132,60 @@ Let $\mathcal Z$ be the space of families $(z_k)_{k=1}^{d^2}$ of vectors in $\C^
 The family $e_1,\dots,e_d,0,\dots,0$ belongs to $\mathcal Z$ and gives the map $D$. Let $(s_k)$ be a SIC. The family $z_k=s_k/\sqrt d$ belongs to $\mathcal Z$, because $\sum_ks_ks_k^*=dI$, and it gives the map $\frac1d\sum_ks_ks_k^*Xs_ks_k^*=\frac1{d+1}(\Tr(X)I+X)$ by the defining property of a SIC \cite{PPPR}. This is $\Phi_1/(d+1)$.
 \end{proof}
 
-\noindent A second proof is in Appendix \ref{app:other}. It uses only unit vectors and a theorem of Cahill, Mixon, and Strawn.
+\noindent A second proof is in Appendix \ref{app:other}. It uses only unit vectors and a theorem of Cahill, Mixon, and Strawn. Figure \ref{fig:detour} shows the path.
 
-\begin{theorem}\label{thm:pow2}
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,every node/.style={font=\small}]
+\draw[thick,fill=black!4] plot[smooth cycle,tension=0.75] coordinates {(-3.6,-0.2) (-2.6,1.7) (0.1,2.55) (3.0,1.7) (4.1,0.0) (2.4,-1.25) (-1.6,-1.25)};
+\coordinate (A) at (-2.4,-0.3); \coordinate (B) at (2.9,-0.3); \coordinate (D) at (-0.3,1.85);
+\draw[very thick,dashed] (A) -- node[below] {$\Phi_t/(d+t)$} (B);
+\draw[very thick,->] (A) -- (-1.35,0.775); \draw[very thick] (-1.35,0.775) -- (D);
+\draw[very thick,->] (D) .. controls (0.6,2.15) and (1.2,2.0) .. (1.75,1.4);
+\draw[very thick] (1.75,1.4) .. controls (2.3,0.8) and (2.75,0.4) .. (B);
+\foreach \p in {A,B,D} \fill (\p) circle (2.6pt);
+\node[left] at (A) {$\Phi_0/d$}; \node[right] at (B) {$\frac{\Phi_1}{d+1}$}; \node[above] at (D) {$D$};
+\end{tikzpicture}
+\caption{A sketch of Proposition \ref{prop:path} in the convex set of unital entanglement breaking channels. The dashed segment consists of the channels $\Phi_t/(d+t)$ with $0\le t\le1$. For $d=4$ the rank is at least $17$ on this segment, except at its ends. The solid path through the map $D$ has the same ends, and the rank is at most $d^2$ on all of it.}\label{fig:detour}
+\end{figure}
+
+\begin{theorem}\label{thm:pow2}\isa{Powers_Of_Two}{entanglement_breaking_rank_power_of_two}{171}\isa{Powers_Of_Two}{entanglement_breaking_rank_eight}{181}\isa{Decomposition_Paths}{decomposition_path_eight}{109}
 Let $d=2^n$ with $n\ge3$. Then $\ebr(\Phi_t)=d^2$ for all $t$ with $0\le t\le\frac4{d-4}$. For $d=8$ this is the interval $[0,1]$, and Conjecture \ref{conj:two} is true for $d=8$.
 \end{theorem}
 
 \noindent So the answer to the question about an interval near $0$ depends on $d$. The proof is in Section \ref{sec:pow2}. It gives explicit vectors, whose orbits under the $n$-qubit Pauli group are the terms of the decomposition. For $d=8$ and $t\in[0,1]$ the two vectors are multiples of
 \[ \bigl(-1+2\sqrt{1-t}+2i\sqrt t,\,1,\dots,1\bigr)\qquad\text{and}\qquad\bigl(-1-2\sqrt{1-t}+2i\sqrt t,\,1,\dots,1\bigr).\]
-At $t=1$ they agree and generate a SIC. For $d\ge5$ we have no lower bound above $d^2$ for any $t$.
+At $t=1$ they agree and generate a SIC. For $d\ge5$ we have no lower bound above $d^2$ for any $t$. Figure \ref{fig:rank} compares the dimensions four and eight.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,every node/.style={font=\small}]
+\begin{scope}
+\node at (2.5,3.1) {$d=4$};
+\draw[->] (-1.3,0) -- (4.7,0) node[right] {$t$};
+\draw[->] (-1.3,0) -- (-1.3,2.8) node[above] {$\ebr(\Phi_t)$};
+\foreach \x/\l in {-1/{-\frac14},0/0,4/1} \draw (\x,0.07) -- (\x,-0.07) node[below] {$\l$};
+\foreach \y/\l in {0.8/16,1.5/17} \draw (-1.23,\y) -- (-1.37,\y) node[left] {$\l$};
+\fill[pattern=north east lines,pattern color=black!55] (-1,1.5) rectangle (4,2.5);
+\draw[very thick] (-1,1.5) -- (4,1.5);
+\draw[dotted] (-1.3,0.8) -- (4,0.8);
+\foreach \x in {0,4} {\fill[white] (\x-0.06,1.5) rectangle (\x+0.06,2.5); \draw[thick,fill=white] (\x,1.5) circle (2.4pt); \fill (\x,0.8) circle (2.6pt);}
+\end{scope}
+\begin{scope}[xshift=7.6cm]
+\node at (2.5,3.1) {$d=8$};
+\draw[->] (-1.3,0) -- (4.7,0) node[right] {$t$};
+\draw[->] (-1.3,0) -- (-1.3,2.8) node[above] {$\ebr(\Phi_t)$};
+\foreach \x/\l in {-0.5/{-\frac18},0/0,4/1} \draw (\x,0.07) -- (\x,-0.07) node[below] {$\l$};
+\draw (-1.23,0.8) -- (-1.37,0.8) node[left] {$64$};
+\draw[dotted] (-1.3,0.8) -- (0,0.8);
+\draw[very thick] (0,0.8) -- (4,0.8);
+\fill (0,0.8) circle (2.6pt) (4,0.8) circle (2.6pt);
+\draw[dashed] (-0.5,0.8) rectangle (0,2.5);
+\node at (-0.25,1.65) {?};
+\end{scope}
+\end{tikzpicture}
+\caption{The entanglement breaking rank of $\Phi_t$ in dimensions four and eight. Left: the rank is $16$ at the two isolated points $t=0$ and $t=1$, and it lies in the hatched region, which begins at $17$, for all other $t$ (Theorem \ref{thm:main}). The upper edge of this region has no meaning. Right: the rank is $64$ on all of $[0,1]$ (Theorem \ref{thm:pow2}). For $t<0$ we only know that it is at least $64$.}\label{fig:rank}
+\end{figure}
 
 The proof of Theorem \ref{thm:main} is in Section \ref{sec:four}. It does not use a computer. Suppose that a decomposition with $16$ terms exists. The proof has the following steps.
 \begin{itemize}
@@ -119,7 +193,7 @@ The proof of Theorem \ref{thm:main} is in Section \ref{sec:four}. It does not us
 \item Each triple of planes defines three real numbers $L_1,L_2,L_3$. The sum of $L_1^2+L_2^2+L_3^2$ over all triples is zero, so all these numbers vanish (Sections \ref{sec:triples} and \ref{sec:sums}).
 \item No two of the $16$ planes have a common nonzero vector (Section \ref{sec:meet}), and there are only two kinds of triples (Section \ref{sec:kinds}).
 \item Fix one of the planes. Each other plane, apart from a few special ones, defines two orthogonal lines in $\R^6$. All these lines are spanned by the vectors of one orthonormal basis $e_1,\dots,e_6$, and for each $i$ all pairs $\{e_i,e_j\}$ with at most one exception belong to one of the other planes (Section \ref{sec:star}).
-\item The vectors $x$ and $y$ of one term define two antisymmetric orthogonal $6\times6$ matrices $J$ and $J'$, and $J_{ij}J'_{ij}=t/(4+t)$ for all $i\ne j$. It follows that the signs of the entries of $J$ form an antisymmetric $6\times6$ matrix with orthogonal rows, whose determinant is $\pm125$. But the determinant of an antisymmetric matrix with integer entries is the square of an integer (Section \ref{sec:end}).
+\item The vectors $x$ and $y$ of one term define two antisymmetric orthogonal $6\times6$ matrices $J$ and $J'$, and $J_{ij}J'_{ij}=t/(4+t)$ for all $i\ne j$. It follows that the signs of the entries of $J$ form an antisymmetric $6\times6$ matrix with orthogonal rows, whose determinant is $\pm125$. But the determinant of an antisymmetric matrix with integer entries is the square of an integer (Section \ref{sec:end} and Figure \ref{fig:end}).
 \end{itemize}
 
 The other results of Part 1 describe the decompositions with $d^2$ terms.
@@ -137,13 +211,23 @@ The other results of Part 1 describe the decompositions with $d^2$ terms.
 
 Let $\Phi:M_d\to M_r$ be a channel with Kraus operators $A_1,\dots,A_N$.
 
-\begin{definition}
+\begin{definition}\isa{Operator_Systems}{operator_system}{22}
 The \emph{operator system} of $\Phi$ is $S_\Phi=\spn\{A_i^*A_j:1\le i,j\le N\}\subseteq M_d$.
 \end{definition}
 
-\noindent Duan, Severini, and Winter \cite{DSW} introduced $S_\Phi$ as a noncommutative confusability graph. It does not depend on the choice of the Kraus operators, and it determines the zero-error capacities of $\Phi$. Paulsen \cite{P} asked for necessary and sufficient conditions for $S_{\Phi_1}=S_{\Phi_2}$. Let $\Phi^*(Y)=\sum_iA_i^*YA_i$ be the adjoint of $\Phi$ for the trace inner product. For completely positive maps $\Psi_1,\Psi_2$ we write $\Psi_1\le\Psi_2$ if $\Psi_2-\Psi_1$ is completely positive.
+\noindent Duan, Severini, and Winter \cite{DSW} introduced $S_\Phi$ as a noncommutative confusability graph. It does not depend on the choice of the Kraus operators, and it determines the zero-error capacities of $\Phi$. Paulsen \cite{P} asked for necessary and sufficient conditions for $S_{\Phi_1}=S_{\Phi_2}$. Let $\Phi^*(Y)=\sum_iA_i^*YA_i$ be the adjoint of $\Phi$ for the trace inner product. For completely positive maps $\Psi_1,\Psi_2$ we write $\Psi_1\le\Psi_2$ if $\Psi_2-\Psi_1$ is completely positive. Figure \ref{fig:pentagon} shows an example of an operator system.
 
-\begin{theorem}\label{thm:criterion}
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,every node/.style={font=\small}]
+\node[circle,draw,inner sep=1pt,minimum size=14pt] (a0) at (0,1.30) {$0$};\node[circle,draw,inner sep=1pt,minimum size=14pt] (b0) at (2.1,1.30) {$0$};\node[circle,draw,inner sep=1pt,minimum size=14pt] (a1) at (0,0.65) {$1$};\node[circle,draw,inner sep=1pt,minimum size=14pt] (b1) at (2.1,0.65) {$1$};\node[circle,draw,inner sep=1pt,minimum size=14pt] (a2) at (0,0.00) {$2$};\node[circle,draw,inner sep=1pt,minimum size=14pt] (b2) at (2.1,0.00) {$2$};\node[circle,draw,inner sep=1pt,minimum size=14pt] (a3) at (0,-0.65) {$3$};\node[circle,draw,inner sep=1pt,minimum size=14pt] (b3) at (2.1,-0.65) {$3$};\node[circle,draw,inner sep=1pt,minimum size=14pt] (a4) at (0,-1.30) {$4$};\node[circle,draw,inner sep=1pt,minimum size=14pt] (b4) at (2.1,-1.30) {$4$};\draw[->] (a0)--(b0);\draw[->] (a0)--(b1);\draw[->] (a1)--(b1);\draw[->] (a1)--(b2);\draw[->] (a2)--(b2);\draw[->] (a2)--(b3);\draw[->] (a3)--(b3);\draw[->] (a3)--(b4);\draw[->] (a4)--(b4);\draw[->] (a4)--(b0);\node at (1.05,-1.85) {$\Phi$};
+\draw[thick] (5.300,1.150)--(6.394,0.355);\draw[thick] (6.394,0.355)--(5.976,-0.930);\draw[thick] (5.976,-0.930)--(4.624,-0.930);\draw[thick] (4.624,-0.930)--(4.206,0.355);\draw[thick] (4.206,0.355)--(5.300,1.150);\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (5.300,1.150) {$0$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (6.394,0.355) {$1$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (5.976,-0.930) {$2$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (4.624,-0.930) {$3$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (4.206,0.355) {$4$};\node at (5.30,-1.85) {$S_\Phi$, dimension $15$};
+\draw[thick] (9.400,1.150)--(10.494,0.355);\draw[thick] (9.400,1.150)--(10.076,-0.930);\draw[thick] (9.400,1.150)--(8.724,-0.930);\draw[thick] (9.400,1.150)--(8.306,0.355);\draw[thick] (10.494,0.355)--(10.076,-0.930);\draw[thick] (10.494,0.355)--(8.724,-0.930);\draw[thick] (10.494,0.355)--(8.306,0.355);\draw[thick] (10.076,-0.930)--(8.724,-0.930);\draw[thick] (10.076,-0.930)--(8.306,0.355);\draw[thick] (8.724,-0.930)--(8.306,0.355);\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (9.400,1.150) {$0$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (10.494,0.355) {$1$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (10.076,-0.930) {$2$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (8.724,-0.930) {$3$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (8.306,0.355) {$4$};\node at (9.40,-1.85) {$S_{\Phi^2}=M_5$};
+\end{tikzpicture}
+\caption{The operator system of a classical channel. The channel $\Phi$ on $M_5$ with the Kraus operators $\frac1{\sqrt2}e_xe_x^*$ and $\frac1{\sqrt2}e_{x+1}e_x^*$ sends the symbol $x$ to $x$ or to $x+1$ modulo $5$ (left). Two symbols are joined in the graph if they have a common output, and they can then be confused. The operator system is spanned by the matrix units $e_xe_x^*$ and, for every edge $\{x,y\}$, by $e_xe_y^*$ and $e_ye_x^*$. After two uses of the channel any two symbols can be confused (right).}\label{fig:pentagon}
+\end{figure}
+
+\begin{theorem}\label{thm:criterion}\isa{Same_Operator_System}{same_operator_system_iff}{94}
 Let $\Phi_1$ and $\Phi_2$ be channels with the same input space $M_d$. Then $S_{\Phi_1}=S_{\Phi_2}$ if and only if there is a number $c>0$ such that
 \[ \Phi_1^*\circ\Phi_1\le c\,\Phi_2^*\circ\Phi_2\qquad\text{and}\qquad\Phi_2^*\circ\Phi_2\le c\,\Phi_1^*\circ\Phi_1 .\]
 \end{theorem}
@@ -152,14 +236,14 @@ Let $\Phi_1$ and $\Phi_2$ be channels with the same input space $M_d$. Then $S_{
 
 Equality of the operator systems is not preserved by composition. For example, there are qubit channels with the same operator system of which one is mixing and the other is not (Example \ref{ex:mixing}). This leads to the question when $S_{\Phi_1^k}=S_{\Phi_2^k}$ for all $k$.
 
-\begin{definition}
+\begin{definition}\isa{Number_Of_Powers}{number_of_powers}{14}
 Let $n(d)$ be the least $n$ with the following property. If two channels $\Phi_1,\Phi_2:M_d\to M_d$ satisfy $S_{\Phi_1^k}=S_{\Phi_2^k}$ for $1\le k\le n$, then they satisfy it for all $k\ge1$.
 \end{definition}
 
 \begin{theorem}\label{thm:growth}
-We have $n(2)=2$ and $n(3)=3$. For all $d\ge4$,
+We have $n(2)=2$~\isa{Number_Of_Powers}{number_of_powers_two}{249} and $n(3)=3$~\isa{Dimension_Three/Number_Of_Powers_Three}{number_of_powers_three}{7}. For all $d\ge4$~\isa{Number_Of_Powers}{number_of_powers_bounds}{145},
 \[ \Bigl\lfloor\frac{(d-2)^2}4\Bigr\rfloor+1\ \le\ n(d)\ \le\ d^2-2 .\]
-The lower bound comes from two classical channels whose systems agree for all $k\le\lfloor(d-2)^2/4\rfloor$ and differ for all larger $k$.
+The lower bound comes from two classical channels whose systems agree for all $k\le\lfloor(d-2)^2/4\rfloor$ and differ for all larger $k$~\isa{Agreement_Of_Powers}{powers_lower_bound}{124}.
 \end{theorem}
 
 So the finite test given by the upper bound is optimal up to a constant factor. Table \ref{tab:n} lists the bounds for small $d$. The situation is different for the $C^*$-algebras generated by the systems, for which a linear number of powers is enough.
@@ -183,8 +267,8 @@ classical channels & 1 & 3 & 4 & 6 & 7 & $\ge8$ & $\ge10$ & $\ge13$\\
 \begin{theorem}\label{thm:algebras}
 Let $d\ge2$.
 \begin{enumerate}
-\item For every channel $\Phi:M_d\to M_d$ the $C^*$-algebra generated by $S_{\Phi^k}$ is the same for all $k\ge2d-2$.
-\item There is a unital channel $\Phi:M_d\to M_d$ such that the $C^*$-algebras generated by $S_{\Phi^k}$, $1\le k\le2d-2$, are pairwise different.
+\item \isa{Stable_Algebras}{generated_algebras_constant_bound}{217} For every channel $\Phi:M_d\to M_d$ the $C^*$-algebra generated by $S_{\Phi^k}$ is the same for all $k\ge2d-2$.
+\item \isa{Index_Example}{index_example}{255} There is a unital channel $\Phi:M_d\to M_d$ such that the $C^*$-algebras generated by $S_{\Phi^k}$, $1\le k\le2d-2$, are pairwise different.
 \end{enumerate}
 \end{theorem}
 
@@ -218,7 +302,7 @@ For $-1/d\le t<1$ the matrix $I+tF$ has rank $d^2$, and therefore $\ebr(\Phi_t)\
 A \emph{$d^2$-decomposition at $t$} is a family $(x_k,y_k,w_k)_{k=1}^{d^2}$ of unit vectors $x_k,y_k\in\C^d$ and weights $w_k>0$ that satisfies \eqref{eq:choi}.
 \end{definition}
 
-\begin{lemma}\label{lem:rel}
+\begin{lemma}\label{lem:rel}\isa{Limit_Zero/Limits_Of_Decompositions}{weighted_normal_form}{18}\isa{Vanishing_Sums}{sum_x_x}{118}\isa{Vanishing_Sums}{sum_x_y}{157}\isa{Vanishing_Sums}{normal_relations}{42}
 Let $-1/d\le t<1$, $t\ne0$, and let $(x_k,y_k,w_k)$ be a $d^2$-decomposition at $t$. Then $w_k=(d+t)/d$ and
 $\sum_kX_k=\sum_kY_k=dI$. The matrices $X_k$ form a basis of $M_d$, and so do the $Y_k$. The phases of the $x_k$ can be chosen such that $\ip{y_k}{x_k}=\nu$ for all $k$, $\sum_kx_ky_k^*=d\nu I$, and, for $j\neq k$,
 \[ \ip{x_j}{x_k}\overline{\ip{y_j}{y_k}}=\tau,\qquad \ip{x_j}{x_k}\ip{y_j}{y_k}=t\,\ip{x_j}{y_k}\ip{y_j}{x_k},\qquad
@@ -251,8 +335,8 @@ Lemma \ref{lem:rel} says that $a\bar b=\tau$, $ab=tcc'$, and $\abs c^2=\abs{c'}^
 \begin{proposition}\label{prop:etf}
 Let $d\ge3$, $-1/d\le t<1$, $t\ne0$, and let $(x_k,y_k,w_k)$ be a $d^2$-decomposition at $t$ with phases as in Lemma \ref{lem:rel}.
 \begin{enumerate}
-\item For $j\ne k$ the numbers $a^2$ and $b^2$ are positive multiples of $cc'$.
-\item The $d^2$ vectors $\lambda_k=\frac1{\sqrt2}(x_k\otimes y_k-y_k\otimes x_k)$ form an equiangular tight frame of the antisymmetric subspace of $\C^d\otimes\C^d$. The sum $\sum_k\lambda_k\lambda_k^*$ is a multiple of the projection onto this subspace, and for $j\neq k$
+\item \isa{Equiangular_Frame}{equiangular_tight_frame}{67} For $j\ne k$ the numbers $a^2$ and $b^2$ are positive multiples of $cc'$.
+\item \isa{Equiangular_Frame}{equiangular_tight_frame}{67} The $d^2$ vectors $\lambda_k=\frac1{\sqrt2}(x_k\otimes y_k-y_k\otimes x_k)$ form an equiangular tight frame of the antisymmetric subspace of $\C^d\otimes\C^d$. The sum $\sum_k\lambda_k\lambda_k^*$ is a multiple of the projection onto this subspace, and for $j\neq k$
 \[ \norm{\lambda_k}^2=\frac{(d-1)(1-t)}{d+t},\qquad \abs{\ip{\lambda_j}{\lambda_k}}=\frac{1-t}{d+t}=\frac{\norm{\lambda_k}^2}{d-1} .\]
 \end{enumerate}
 \end{proposition}
@@ -266,7 +350,7 @@ Let $d\ge3$, $-1/d\le t<1$, $t\ne0$, and let $(x_k,y_k,w_k)$ be a $d^2$-decompos
 \[ \Omega_k=(V_k\otimes V_k)\varpi\in\Lambda^2\C^d ,\]
 where $\Lambda^2\C^d$ is the antisymmetric subspace of $\C^d\otimes\C^d$. This is a unit vector, and $\ip{\Omega_j}{\Omega_k}=\det(V_j^*V_k)$ because $(A\otimes A)\varpi=\det(A)\,\varpi$ for $A\in M_2$.
 
-\begin{proposition}\label{prop:F}
+\begin{proposition}\label{prop:F}\isa{Plane_Families}{plane_family_exists}{331}
 The isometries $V_1,\dots,V_{d^2}$ have the following properties.
 \begin{enumerate}
 \item[(F1)] For $j\neq k$ there are a Hermitian matrix $Z_{jk}\in M_2$ with $\det Z_{jk}=-\frac1{d-1}$ and a real number $\varphi_{jk}$ such that $V_j^*V_k=e^{i\varphi_{jk}}Z_{jk}$.
@@ -296,7 +380,7 @@ For $j\ne l$ both products are equal to $\ip\eta{Z_{jl}\eta}\ip\eta{Z_{jl}\xi}$,
 
 \subsection*{A common eigenbasis} Let $d\ge2$, $-1/d\le t<1$, $t\ne0$, and let $(x_k,y_k,w_k)$ be a $d^2$-decomposition at $t$ with phases as in Lemma \ref{lem:rel}. We use the inner product $(A|B)=\Tr(A^*B)$ on $M_d$.
 
-\begin{theorem}\label{thm:basis}
+\begin{theorem}\label{thm:basis}\isa{Eigenbasis_Theorem}{common_eigenbasis}{46}
 There are an orthonormal basis $B_0=I/\sqrt d,B_1,\dots,B_{d^2-1}$ of $M_d$ that consists of Hermitian matrices, and nonzero complex numbers $l_1,\dots,l_{d^2-1}$, such that for all $k$ and all $i\ge1$, with $r_{ki}=\ip{x_k}{B_ix_k}$,
 \begin{gather*} \ip{y_k}{B_ix_k}=l_ir_{ki},\qquad \ip{y_k}{B_iy_k}=t\abs{l_i}^2r_{ki},\\ \sum_kr_{ki}=0,\qquad \sum_kr_{ki}r_{kj}=\frac d{d+t}\,\abs{l_i}^{-2}\,\delta_{ij}\quad(j\ge1).\end{gather*}
 \end{theorem}
@@ -310,7 +394,7 @@ We have $(X_j|L^*LX_k)=\tau+d\mu\,\delta_{jk}$ and $(X_j|RX_k)=\mu+d\tau\,\delta
 The equation $\sum_kr_{ki}=0$ follows from $\sum_kX_k=dI$. Let $S(A)=\sum_kX_k(X_k|A)$. Then $LSL^*(A)=\sum_kW_k(W_k|A)$, and this map sends $W_j$ to $(1-\tau)W_j+\tau d\nu I$. Let $\Tr A=0$. If $\nu\ne0$, then $A=\sum_jc_jW_j$ with $\sum_jc_j=0$. If $\nu=0$, then the $W_j$ span the matrices of trace zero. In both cases $LSL^*(A)=(1-\tau)A$. So $(B_i|S(B_j))=(1-\tau)\abs{l_i}^{-2}\delta_{ij}$, which is the last equation.
 \end{proof}
 
-\begin{corollary}\label{cor:compress}
+\begin{corollary}\label{cor:compress}\isa{Eigenbasis_Theorem}{compressions_proportional}{173}
 Let $V_k:\C^2\to\C^d$ be the isometry with $V_k\xi=x_k$ and $V_k\eta=y_k$, for fixed unit vectors $\xi,\eta$ with $\ip\xi\eta=\nu$. For every $i\ge1$ there is a Hermitian matrix $H_i\in M_2$ with $V_k^*B_iV_k=r_{ki}H_i$ for all $k$.
 \end{corollary}
 \begin{proof}
@@ -318,8 +402,8 @@ The entries of $V_k^*B_iV_k$ with respect to $\xi$ and $\eta$ are $r_{ki}$ times
 \end{proof}
 
 \begin{remark}\label{rem:semialg}
-Let $\mathcal E_d=\{t\in[-1/d,1]:\ebr(\Phi_t)=d^2\}$. The existence of a $d^2$-decomposition is a system of polynomial equations and inequalities, so $\mathcal E_d$ is semialgebraic by the theorem of Tarski and Seidenberg. It is closed because the set of decompositions is compact. A semialgebraic subset of $\R$ is a finite union of points and intervals. Hence there is $\varepsilon>0$ such that
-either $\ebr(\Phi_t)=d^2$ for all $t\in(0,\varepsilon)$ or $\ebr(\Phi_t)>d^2$ for all $t\in(0,\varepsilon)$. In the first case the decompositions can be chosen to depend continuously on $t\in(0,\varepsilon)$ and to converge as $t\to0$. The same holds for $(-\varepsilon,0)$, for $(1-\varepsilon,1)$, and near $-1/d$.
+Let $\mathcal E_d=\{t\in[-1/d,1]:\ebr(\Phi_t)=d^2\}$. The existence of a $d^2$-decomposition is a system of polynomial equations and inequalities, so $\mathcal E_d$ is semialgebraic by the theorem of Tarski and Seidenberg~\isa{Semialgebraic_Square_Rank}{square_rank_semialgebraic}{132}. It is closed because the set of decompositions is compact~\isa{Closed_Parameter_Set}{closed_square_rank}{26}. A semialgebraic subset of $\R$ is a finite union of points and intervals~\isa{Semialgebraic_Square_Rank}{square_rank_finite_intervals}{150}. Hence there is $\varepsilon>0$ such that
+either $\ebr(\Phi_t)=d^2$ for all $t\in(0,\varepsilon)$ or $\ebr(\Phi_t)>d^2$ for all $t\in(0,\varepsilon)$~\isa{Semialgebraic_Square_Rank}{square_rank_near_zero}{158}. In the first case the decompositions can be chosen to depend continuously on $t\in(0,\varepsilon)$ and to converge as $t\to0$. The same holds for $(-\varepsilon,0)$, for $(1-\varepsilon,1)$, and near $-1/d$.
 \end{remark}
 
 \section{Dimension four}\label{sec:four}
@@ -367,10 +451,10 @@ If the sign of $Z_{12}$ is changed, then $s_3,n_3,m_1,m_2,\kappa,\vs,D$ change t
 \begin{lemma}\label{lem:triple}
 For every triple of planes the following identities hold.
 \begin{enumerate}
-\item $s_1L_1=s_2L_2=s_3L_3$.
-\item $L_1n_1+L_2n_2+L_3n_3=0$.
+\item \isa{Plane_Data}{triple_lemma}{193} $s_1L_1=s_2L_2=s_3L_3$.
+\item \isa{Plane_Data}{triple_lemma}{193} $L_1n_1+L_2n_2+L_3n_3=0$.
 \item $\sqrt3\,\vs D=-(s_1r_1+s_2r_2+s_3r_3)-s_1L_1$.
-\item For $\{i,j,k\}=\{1,2,3\}$,
+\item \isa{Plane_Data}{triple_lemma}{193} For $\{i,j,k\}=\{1,2,3\}$,
 \begin{align*}
 (1-s_i^2)(L_i+r_i)+q_i(s_jm_j+s_km_k+2s_1s_2s_3)&=0,\\
 (L_i+r_i)(m_j+s_is_k)+q_i(s_j+s_km_i)&=0 .
@@ -411,7 +495,7 @@ Insert this into the scalar products of \eqref{eq:C2} with $n_3$ and with $n_1$,
 
 Fix two planes $1$ and $2$, a sign of $Z_{12}$, and put $s=s_{12}$. We consider the triples $(1,2,l)$ for the $14$ other planes $l$. In such a triple the index $3$ of Section \ref{sec:triples} stands for $l$, so $s_3=s$, $s_1=s_{2l}$, and $s_2=s_{l1}$. We write $\sum'$ for the sum over these $14$ values of $l$. All summands below are invariant under changes of the signs of $Z_{2l}$ and $Z_{l1}$.
 
-\begin{lemma}\label{lem:sums}
+\begin{lemma}\label{lem:sums}\isa{Vanishing_Triple_L}{triple_sums}{35}\isa{Triple_Sums}{triple_sums_complex}{42}
 We have
 \begin{align*}
 &\sums\kappa m_3=6s, &&\sums\kappa s_1s_2=0, &&\sums\kappa m_1m_2=0,\\
@@ -447,7 +531,7 @@ The third line of the lemma follows from Step 1 and $\kappa^2=\frac12(1+\cos2\Ps
 Here $\Tr(\adj(N_2)N_1)=-2m_3$. The trace is therefore $\sum'e^{-i\Psi}\mathsf q(N_2)m_3=s\,(3\mathsf q(1)+\mathsf q(N_3))$. The first two kinds of functions $\mathsf q$ give the last line of the lemma, since $\sum'\kappa m_3=6s$.
 \end{proof}
 
-\begin{corollary}\label{cor:sums}
+\begin{corollary}\label{cor:sums}\isa{Vanishing_Triple_L}{sums_with_L}{100}
 For any two planes $1,2$ we have $\sum'L_3=0$, $\sum'\kappa s_2L_1=0$, and $\sum'\kappa m_1L_1=0$.
 \end{corollary}
 \begin{proof}
@@ -459,7 +543,7 @@ By \eqref{eq:defs}, $L_3=s-\kappa m_3+s_1m_2+s_2m_1-2\kappa s_1s_2$ and $L_1=s_1
 \end{align*}
 \end{proof}
 
-\begin{proposition}\label{prop:L}
+\begin{proposition}\label{prop:L}\isa{Vanishing_Triple_L}{triple_L_zero}{167}
 For every triple of planes $L_1=L_2=L_3=0$.
 \end{proposition}
 \begin{proof}
@@ -474,7 +558,7 @@ Now sum over all triples. We multiply the three identities of Corollary \ref{cor
 
 \subsection{No two planes meet}\label{sec:meet}
 
-\begin{proposition}\label{prop:meet}
+\begin{proposition}\label{prop:meet}\isa{Planes_Do_Not_Meet}{planes_do_not_meet}{104}
 We have $P_j\cap P_k=\{0\}$ for $j\ne k$. Equivalently, $\abs{s_{jk}}<1$.
 \end{proposition}
 
@@ -544,7 +628,7 @@ Summing over the orthogonal unit vectors $\epsilon_i,\epsilon_j$ we get $(x+ph)\
 x\cdot y+pp'=6\tau,\qquad h\cdot(p'x+py)=0 .
 \end{equation}
 
-\begin{lemma}\label{lem:claim}
+\begin{lemma}\label{lem:claim}\isa{Far_Plane_Numbers}{claim_numbers}{128}
 We have $p>0$, $p'>0$, and $p'x+py\ne0$. Let $h_0\in\R^2$ be a unit vector orthogonal to $p'x+py$, and let $\lambda=(h_0\cdot x)/p$. Then $pp'(1-\lambda^2)\neq3\tau$.
 \end{lemma}
 \begin{proof}
@@ -592,7 +676,7 @@ It also holds if $l$ is replaced by the plane with $-(Y,Z)$. This does not chang
 
 We use the notation of Section \ref{sec:triples} for a triple of planes.
 
-\begin{proposition}\label{prop:kinds}
+\begin{proposition}\label{prop:kinds}\isa{Two_Kinds_Triples}{two_kinds_planes}{164}
 Consider a triple in which at least two of the numbers $s_1,s_2,s_3$ are not zero. Then one of the following holds.
 \begin{enumerate}
 \item[(a)] $\sin\Psi=0$, and $m_i=\kappa s_i$ for $i=1,2,3$.
@@ -642,7 +726,7 @@ For $k\ne1$ and $x\in\R^6$ put
 Let $k\ne1$.
 \begin{enumerate}
 \item $\norm{u_k}^2=\ip{u_k}{\Omega_1}=\frac13$ and $(u_k,u_k)=\frac12(\Omega_1,\Omega_k)$. If $s_{1k}=0$, then $u_k$ is a complex multiple of a vector in $\R^6$.
-\item If $k\in\nb_1$, then there are orthonormal vectors $a_k,b_k\in\R^6$ and complex numbers $p_k,q_k$ of modulus one such that
+\item \isa{Star_Axes}{vector_axes}{57}\isa{Axis_System_Of_Plane}{axis_system_exists}{46} If $k\in\nb_1$, then there are orthonormal vectors $a_k,b_k\in\R^6$ and complex numbers $p_k,q_k$ of modulus one such that
 \[ u_k=\tfrac1{\sqrt6}(p_ka_k+q_kb_k),\qquad [a_k]=p_k,\qquad[b_k]=q_k,\qquad\abs{\im(p_k\bar q_k)}=\abs{s_{1k}} .\]
 \end{enumerate}
 \end{lemma}
@@ -660,7 +744,7 @@ Hence $(\Omega_1-\Omega_k,a_k)=0$ and $[a_k]=\sqrt6\,(u,a_k)=p_k$. In the same w
 
 We choose such vectors for every $k\in\nb_1$ and call $\pm a_k$ and $\pm b_k$ the \emph{axes} of $k$.
 
-\begin{lemma}\label{lem:two}
+\begin{lemma}\label{lem:two}\isa{Equal_Or_Orthogonal_Axes}{axes_pair}{84}
 Let $k,l\in\nb_1$ be different. At most one of the four numbers $a_k\cdot a_l$, $a_k\cdot b_l$, $b_k\cdot a_l$, $b_k\cdot b_l$ is not zero. If $x$ is an axis of $k$, $y$ is an axis of $l$, and $x\cdot y\neq0$, then $x\cdot y=\re([x]\overline{[y]})$.
 \end{lemma}
 \begin{proof}
@@ -725,7 +809,7 @@ Apply both sides to $\Omega_1$ and use $\ip{u_k}{\Omega_1}=\frac13$. The result 
 
 \subsubsection*{The axes form an orthonormal basis}
 
-\begin{proposition}\label{prop:axes}
+\begin{proposition}\label{prop:axes}\isa{Equal_Or_Orthogonal_Axes}{axes_equal_or_orthogonal}{210}
 Let $k,l\in\nb_1$ be different, let $x$ be an axis of $k$, and let $y$ be an axis of $l$. Then $x=\pm y$ or $x\cdot y=0$.
 \end{proposition}
 \begin{proof}
@@ -770,7 +854,7 @@ The vector $a_3'$ is in $\spn(a_3,b_4)$ and orthogonal to $b_4$. By \eqref{eq:is
 So $\im([a_4]\overline{[b_4]})=0$. But its absolute value is $\abs{s_{14}}$, and $4\in\nb_1$. This is a contradiction.
 \end{proof}
 
-\begin{proposition}\label{prop:basis}
+\begin{proposition}\label{prop:basis}\isa{Axis_Basis}{axis_basis}{25}
 There is an orthonormal basis $e_1,\dots,e_6$ of $\R^6$ with $\abs{[e_i]}=1$ for all $i$ and the following properties.
 \begin{enumerate}
 \item If $i\neq j$ and $\im([e_i]\overline{[e_j]})\ne0$, then there is $k\in\nb_1$ whose axes are $\pm e_i$ and $\pm e_j$.
@@ -792,10 +876,10 @@ For a unit vector $z\in\C^4$ let $P_z$ be the orthogonal projection of $\Lambda^
 \begin{lemma}\label{lem:J}
 The operators $J(z)$ have the following properties.
 \begin{enumerate}
-\item $J(z)$ maps $\R^6$ to itself. Its restriction to $\R^6$ is orthogonal and antisymmetric.
-\item For unit vectors $z,z'\in\C^4$ and $x\in\R^6$ with $\norm x=1$,
+\item \isa{Contraction}{rot_antisymmetric}{40}\isa{Contraction}{rot_square}{54} $J(z)$ maps $\R^6$ to itself. Its restriction to $\R^6$ is orthogonal and antisymmetric.
+\item \isa{Plane_Rotations}{rot_row_mixed}{72} For unit vectors $z,z'\in\C^4$ and $x\in\R^6$ with $\norm x=1$,
 \[ J(z)x\cdot J(z')x=2\abs{\ip z{z'}}^2-1+4\abs{(z\wedge z',x)}^2 .\]
-\item Let $k\in\nb_1$ and let $h\in\C^2$ be a unit vector. Then
+\item \isa{Plane_Rotations}{rot_form_half_sum}{146}\isa{Plane_Rotations}{rot_form_axes}{113} Let $k\in\nb_1$ and let $h\in\C^2$ be a unit vector. Then
 \[ s_{1k}\ip h{Z_{1k}h}=\im(p_k\bar q_k)\;a_k\cdot J(V_1h)b_k .\]
 \end{enumerate}
 \end{lemma}
@@ -826,7 +910,23 @@ As $Z^2=\frac23sZ+\frac13$, we get
 \[ \norm{\iota_zu}^2=\tfrac14\bigl(1-\tfrac23+\norm{Zh}^2\bigr)=\tfrac14\bigl(\tfrac23+\tfrac23s\ip h{Zh}\bigr)=\tfrac16\bigl(1+s\ip h{Zh}\bigr).\qedhere\]
 \end{proof}
 
-\begin{lemma}\label{lem:125}
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,every node/.style={font=\small}]
+\coordinate (v1) at (0.000,1.350);\coordinate (v2) at (1.169,0.675);\coordinate (v3) at (1.169,-0.675);\coordinate (v4) at (0.000,-1.350);\coordinate (v5) at (-1.169,-0.675);\coordinate (v6) at (-1.169,0.675);
+\draw[thick] (v1)--(v2);\draw[thick] (v1)--(v3);\draw[dashed,black!70] (v1)--(v4);\draw[thick] (v1)--(v5);\draw[thick] (v1)--(v6);\draw[dashed,black!70] (v2)--(v3);\draw[thick] (v2)--(v4);\draw[thick] (v2)--(v5);\draw[thick] (v2)--(v6);\draw[thick] (v3)--(v4);\draw[thick] (v3)--(v5);\draw[thick] (v3)--(v6);\draw[thick] (v4)--(v5);\draw[thick] (v4)--(v6);\draw[dashed,black!70] (v5)--(v6);
+\node[circle,draw,thick,fill=white,inner sep=1pt,minimum size=17pt] at (v1) {$e_1$};\node[circle,draw,thick,fill=white,inner sep=1pt,minimum size=17pt] at (v2) {$e_2$};\node[circle,draw,thick,fill=white,inner sep=1pt,minimum size=17pt] at (v3) {$e_3$};\node[circle,draw,thick,fill=white,inner sep=1pt,minimum size=17pt] at (v4) {$e_4$};\node[circle,draw,thick,fill=white,inner sep=1pt,minimum size=17pt] at (v5) {$e_5$};\node[circle,draw,thick,fill=white,inner sep=1pt,minimum size=17pt] at (v6) {$e_6$};
+\node at (3.75,1.15) {$0$};\node at (4.21,1.15) {$\pm$};\node at (4.67,1.15) {$\pm$};\node at (5.13,1.15) {$\pm$};\node at (5.59,1.15) {$\pm$};\node at (6.05,1.15) {$\pm$};\node at (3.75,0.69) {$\mp$};\node at (4.21,0.69) {$0$};\node at (4.67,0.69) {$\pm$};\node at (5.13,0.69) {$\pm$};\node at (5.59,0.69) {$\pm$};\node at (6.05,0.69) {$\pm$};\node at (3.75,0.23) {$\mp$};\node at (4.21,0.23) {$\mp$};\node at (4.67,0.23) {$0$};\node at (5.13,0.23) {$\pm$};\node at (5.59,0.23) {$\pm$};\node at (6.05,0.23) {$\pm$};\node at (3.75,-0.23) {$\mp$};\node at (4.21,-0.23) {$\mp$};\node at (4.67,-0.23) {$\mp$};\node at (5.13,-0.23) {$0$};\node at (5.59,-0.23) {$\pm$};\node at (6.05,-0.23) {$\pm$};\node at (3.75,-0.69) {$\mp$};\node at (4.21,-0.69) {$\mp$};\node at (4.67,-0.69) {$\mp$};\node at (5.13,-0.69) {$\mp$};\node at (5.59,-0.69) {$0$};\node at (6.05,-0.69) {$\pm$};\node at (3.75,-1.15) {$\mp$};\node at (4.21,-1.15) {$\mp$};\node at (4.67,-1.15) {$\mp$};\node at (5.13,-1.15) {$\mp$};\node at (5.59,-1.15) {$\mp$};\node at (6.05,-1.15) {$0$};
+\draw (3.55,1.4) -- (3.45,1.4) -- (3.45,-1.4) -- (3.55,-1.4); \draw (6.25,1.4) -- (6.35,1.4) -- (6.35,-1.4) -- (6.25,-1.4);
+\draw[->] (1.95,0) -- (3.0,0); \draw[->] (6.75,0) -- (7.8,0);
+\draw (8.3,0) -- (13.0,0);
+\foreach \x/\l/\s in {8.9/10^2/100,10.5/11^2/121,12.4/12^2/144} {\draw[thick] (\x,0.12) -- (\x,-0.12) node[below] {$\s$}; \node[above] at (\x,0.12) {$\l$};}
+\fill (10.97,0) circle (2.6pt); \draw[->] (11.15,0.95) node[above] {$\abs{\det}=125$} -- (11.0,0.14);
+\end{tikzpicture}
+\caption{The end of the proof of Theorem \ref{thm:main}. Left: after one plane is fixed, there is an orthonormal basis $e_1,\dots,e_6$ of $\R^6$. Almost every pair $\{e_i,e_j\}$ belongs to one of the other $15$ planes (solid lines). The exceptions have no common vertex, so there are at most three (dashed lines). Middle: the signs of the entries of $J$ would give an antisymmetric matrix $S$ with $SS^T=5I$, and $(\det S)^2=5^6$. Right: the determinant would be a square of an integer, but $125$ is not a square.}\label{fig:end}
+\end{figure}
+
+\begin{lemma}\label{lem:125}\isa{Sign_Matrix_Six}{no_orthogonal_sign_matrix}{34}
 There is no antisymmetric $6\times6$ matrix whose entries off the diagonal are $1$ or $-1$ and whose rows are orthogonal to each other.
 \end{lemma}
 \begin{proof}
@@ -856,7 +956,7 @@ Let $S$ be the matrix of the signs of the entries of $J$, with $S_{ii}=0$. Then 
 \subsection{Remarks}\label{sec:remarks}
 
 \begin{remark}
-The value of $t$ enters only through (F2). Properties (F1) and (F3)--(F5) do not depend on $t$, and they have many solutions. For instance, let $\Pa$ be the set of the $16$ tensor products of two matrices from $\{1,\sigma_1,\sigma_2,\sigma_3\}$. The operators $\sigma\otimes\sigma$ with $\sigma\in\Pa$ commute with each other and with $c$, so they are diagonal in a common orthonormal basis $e_1,\dots,e_6$ of $\R^6$. Let $\Omega_1=\frac1{\sqrt6}\sum_je^{i\gamma_j}e_j$ with $\sum_je^{2i\gamma_j}=0$. Then $(\Omega_1,\Omega_1)=0$, so $\Omega_1$ belongs to an isometry $V_1$, and the $16$ isometries $\sigma V_1$, $\sigma\in\Pa$, satisfy (F1) and (F3)--(F5). There are also solutions in which planes meet. For instance, let $(e_i)$ and $(f_j)$ be two unbiased orthonormal bases of $\C^4$, and let $V_{ij}$ map two unit vectors with inner product $\frac12$ to $e_i$ and to a multiple of $f_j$. With suitable phases these $16$ isometries satisfy (F1) and (F3)--(F5), and they come from a decomposition at $t=0$. So Proposition \ref{prop:meet} also needs (F2) with $\tau\neq0$.
+The value of $t$ enters only through (F2). Properties (F1) and (F3)--(F5) do not depend on $t$, and they have many solutions. For instance, let $\Pa$ be the set of the $16$ tensor products of two matrices from $\{1,\sigma_1,\sigma_2,\sigma_3\}$. The operators $\sigma\otimes\sigma$ with $\sigma\in\Pa$ commute with each other and with $c$, so they are diagonal in a common orthonormal basis $e_1,\dots,e_6$ of $\R^6$. Let $\Omega_1=\frac1{\sqrt6}\sum_je^{i\gamma_j}e_j$ with $\sum_je^{2i\gamma_j}=0$. Then $(\Omega_1,\Omega_1)=0$, so $\Omega_1$ belongs to an isometry $V_1$, and the $16$ isometries $\sigma V_1$, $\sigma\in\Pa$, satisfy (F1) and (F3)--(F5)~\isa{Pauli_Planes}{pauli_planes_from_phases}{335}. There are also solutions in which planes meet. For instance, let $(e_i)$ and $(f_j)$ be two unbiased orthonormal bases of $\C^4$, and let $V_{ij}$ map two unit vectors with inner product $\frac12$ to $e_i$ and to a multiple of $f_j$. With suitable phases these $16$ isometries satisfy (F1) and (F3)--(F5), and they come from a decomposition at $t=0$~\isa{Planes_At_Zero}{meeting_planes_at_zero}{152}. So Proposition \ref{prop:meet} also needs (F2) with $\tau\neq0$.
 \end{remark}
 
 \begin{remark}\label{rem:five}
@@ -867,7 +967,7 @@ The proof does not extend to $d\ge5$ in an obvious way, and by Theorem \ref{thm:
 
 Give $M_d$ the inner product $\ip AB=\Tr(A^*B)$. A rank-one matrix $xy^*$ has trace zero if and only if it is nilpotent.
 
-\begin{proposition}\label{prop:frame}
+\begin{proposition}\label{prop:frame}\isa{Traceless_Frames}{kraus_list_iff_parseval_frame}{111}\isa{Nilpotent_Simplex}{square_decomposition_iff_nilpotent_simplex}{54}
 We have $\Phi_{-1/d}(X)=\sum_kR_kXR_k^*$ if and only if the operator $\sum_k\ip{R_k}{\cdot}R_k$ is the orthogonal projection of $M_d$ onto $\sld$. Hence
 $\ebr(\Phi_{-1/d})$ is the least number of rank-one nilpotent matrices that form a Parseval frame of $\sld$. It equals $d^2$ if and only if there are rank-one
 nilpotent matrices $N_1,\dots,N_{d^2}$ of norm one with
@@ -887,12 +987,12 @@ For $t\ne0$ there is a similar statement in $M_d$. Let $J$ be the $d^2\times d^2
 \begin{proposition}\label{prop:H}
 Let $-1/d\le t<1$, $t\ne0$, let $(x_k,y_k,w_k)$ be a $d^2$-decomposition at $t$ with phases as in Lemma \ref{lem:rel}, and let $N_k=x_ky_k^*$.
 \begin{enumerate}
-\item Let $c_t=\frac1d\bigl(\nu-(d+t)^{-1/2}\bigr)$. The matrices $N_k-c_tI$ form an orthogonal basis of $M_d$ and have norm $\sqrt{d/(d+t)}$.
+\item \isa{Simplex_Decompositions}{shifted_simplex_orthogonal}{54}\isa{Simplex_Decompositions}{simplex_gives_decomposition}{145} Let $c_t=\frac1d\bigl(\nu-(d+t)^{-1/2}\bigr)$. The matrices $N_k-c_tI$ form an orthogonal basis of $M_d$ and have norm $\sqrt{d/(d+t)}$.
 Conversely, rank-one matrices $N_k$ of norm one with $\Tr N_k=\nu$ and this property give a $d^2$-decomposition at $t$.
-\item The matrix $H_{jk}=(d+t)\Tr(N_jN_k)$ is symmetric, has diagonal entries $1+td$, has off-diagonal entries of modulus one, and satisfies $(H-tJ)(H-tJ)^*=d^2I$.
-\item For $t=-1/d$ we have $HH^*=d^2I-J$ and $H\mathbf 1=0$, so
+\item \isa{Simplex_Decompositions}{product_matrix_properties}{187} The matrix $H_{jk}=(d+t)\Tr(N_jN_k)$ is symmetric, has diagonal entries $1+td$, has off-diagonal entries of modulus one, and satisfies $(H-tJ)(H-tJ)^*=d^2I$.
+\item \isa{Simplex_Decompositions}{conference_matrix}{318} For $t=-1/d$ we have $HH^*=d^2I-J$ and $H\mathbf 1=0$, so
 $\begin{psmallmatrix}0&\mathbf 1^{T}\\\mathbf 1&H\end{psmallmatrix}$ is a symmetric complex conference matrix of order $d^2+1$.
-\item The real matrices $A=(\abs{\ip{x_j}{x_k}}^2)$ and $B=(\abs{\ip{y_j}{y_k}}^2)$ satisfy $A_{jk}B_{jk}=\tau^2$ for $j\neq k$ and $AB=d^2\tau^2I+(1-\tau^2)J$.
+\item \isa{Simplex_Decompositions}{squared_overlaps}{354} The real matrices $A=(\abs{\ip{x_j}{x_k}}^2)$ and $B=(\abs{\ip{y_j}{y_k}}^2)$ satisfy $A_{jk}B_{jk}=\tau^2$ for $j\neq k$ and $AB=d^2\tau^2I+(1-\tau^2)J$.
 \end{enumerate}
 \end{proposition}
 \begin{proof}
@@ -909,8 +1009,8 @@ $w\Tr(M_jM_k)=\frac1d(H_{jk}-t)$ is a unitary matrix.
 \end{proof}
 
 \begin{remark}
-The conditions in Proposition \ref{prop:H}(2) to (4) are necessary and not sufficient. For the solution of Section \ref{sec:small} with $d=3$ at $t=-\frac13$ the matrix $H$ is real, and the conference matrix has order $10$. For $d=2$ the entries of $H$ are cube
-roots of unity and the order is $5$. For odd $d$, every conference graph on $d^2$ vertices solves (4) at every $t\neq0$ with $\abs{\ip{x_j}{x_k}}^2=\abs\tau e^{\pm\sigma}$ and $\cosh\sigma=1/((d+1)\abs\tau)$.
+The conditions in Proposition \ref{prop:H}(2) to (4) are necessary and not sufficient. For the solution of Section \ref{sec:small} with $d=3$ at $t=-\frac13$ the matrix $H$ is real, and the conference matrix has order $10$~\isa{Conference_Matrix_Three}{real_conference_matrix_three}{81}. For $d=2$ the entries of $H$ are cube
+roots of unity and the order is $5$~\isa{Conference_Matrix_Two}{cube_roots_conference_matrix_two}{12}. For odd $d$, every conference graph on $d^2$ vertices solves (4) at every $t\neq0$ with $\abs{\ip{x_j}{x_k}}^2=\abs\tau e^{\pm\sigma}$ and $\cosh\sigma=1/((d+1)\abs\tau)$~\isa{Conference_Graphs}{conference_graph_overlaps}{14}.
 \end{remark}
 
 \section{The limit \texorpdfstring{$t\to0$}{t to 0}}\label{sec:zero}
@@ -925,7 +1025,7 @@ Let $t_n\to0$, $t_n\ne0$, and let $d^2$-decompositions at $t_n$ converge to unit
 Suppose that every $x_k$ is a multiple of a vector of one orthonormal basis $e_1,\dots,e_d$. Then $\sum_kX_k=dI$ shows that each $e_i$ occurs $d$ times. The corresponding $y_k$ form an orthonormal basis $f^i=(f^i_1,\dots,f^i_d)$, and
 $\abs{\ip{e_p}{f^i_j}}^2=\frac1d$ for all $i,j,p$. Let $\A_i$ be the algebra of matrices that are diagonal in the basis $f^i$. Let $\Gamma$ be the graph on $\{1,\dots,d\}$ that joins $i\neq p$ when $\A_i\cap\A_p\neq\C I$. Let $A_n$ be the maximum of $\abs{\ip{x_j}{x_k}}$ at $t_n$ over all $j,k$ for which the limits of $x_j$ and $x_k$ are orthogonal.
 
-\begin{theorem}\label{thm:zero}
+\begin{theorem}\label{thm:zero}\isa{Limit_Zero/Limits_Of_Decompositions}{excluded_limits}{249}
 Let $d\ge4$. The following limits do not occur.
 \begin{enumerate}[label=(\alph*)]
 \item All $x_k$ belong to one orthonormal basis, up to phases, and the graph $\Gamma$ is not connected.
@@ -936,11 +1036,24 @@ Let $d\ge4$. The following limits do not occur.
 The same holds with the roles of $x$ and $y$ exchanged.
 \end{theorem}
 
-\noindent Case (a) includes the case that $\A_i\cap\A_p=\C I$ for all $i\neq p$, in which $\Gamma$ has no edges. The proof is in Section \ref{sec:zeroproof}. Its main step shows that certain unitaries in $\A_p$ must permute the basis $e$ cyclically up to phases, and that the resulting cyclic orders are incompatible for $d\ge4$.
+\noindent Case (a) includes the case that $\A_i\cap\A_p=\C I$ for all $i\neq p$, in which $\Gamma$ has no edges. The proof is in Section \ref{sec:zeroproof}. Its main step shows that certain unitaries in $\A_p$ must permute the basis $e$ cyclically up to phases, and that the resulting cyclic orders are incompatible for $d\ge4$. Figure \ref{fig:limit} illustrates case (a).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,every node/.style={font=\small}]
+\draw[->,black!75] (0,0) -- (0.274,1.728);\draw[->,black!75] (0,0) -- (0.092,1.748);\draw[->,black!75] (0,0) -- (-0.122,1.746);\draw[->,black!75] (0,0) -- (-0.304,1.723);\draw[dashed] (0,0) -- (0.000,2.250) node[above] {$e_1$};\draw[->,black!75] (0,0) -- (1.451,-0.979);\draw[->,black!75] (0,0) -- (1.545,-0.822);\draw[->,black!75] (0,0) -- (1.634,-0.627);\draw[->,black!75] (0,0) -- (1.690,-0.453);\draw[dashed] (0,0) -- (2.039,-0.951) node[right] {$e_2$};\draw[->,black!75] (0,0) -- (-1.682,-0.482);\draw[->,black!75] (0,0) -- (-1.623,-0.656);\draw[->,black!75] (0,0) -- (-1.531,-0.848);\draw[->,black!75] (0,0) -- (-1.434,-1.004);\draw[dashed] (0,0) -- (-2.039,-0.951) node[left] {$e_3$};
+\node at (0,-1.65) {$x_k$ for small $t$};
+\draw[thick] (5.000,1.350)--(5.951,0.659);\draw[thick] (5.951,0.659)--(5.588,-0.459);\draw[thick] (4.412,-0.459)--(4.049,0.659);\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (5.000,1.350) {$1$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (5.951,0.659) {$2$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (5.588,-0.459) {$3$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (4.412,-0.459) {$4$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (4.049,0.659) {$5$};
+\node at (5.0,-1.25) {$\Gamma$ not connected:};\node at (5.0,-1.65) {impossible};
+\draw[thick] (8.800,1.350)--(9.751,0.659);\draw[thick] (9.751,0.659)--(9.388,-0.459);\draw[thick] (8.212,-0.459)--(7.849,0.659);\draw[thick] (8.800,1.350)--(7.849,0.659);\draw[thick] (9.751,0.659)--(8.212,-0.459);\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (8.800,1.350) {$1$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (9.751,0.659) {$2$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (9.388,-0.459) {$3$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (8.212,-0.459) {$4$};\node[circle,draw,fill=white,inner sep=1pt,minimum size=15pt] at (7.849,0.659) {$5$};
+\node at (8.8,-1.25) {$\Gamma$ connected:};\node at (8.8,-1.65) {not excluded by (a)};
+\end{tikzpicture}
+\caption{The limits in Theorem \ref{thm:zero}(a), sketched for real vectors. Left: as $t\to0$, the vectors $x_k$ gather at the vectors of one orthonormal basis, $d$ of them at each $e_i$. Three of the directions are shown. Right: two graphs on the five indices of dimension $d=5$. An edge between $i$ and $p$ means that a matrix that is not a scalar is diagonal in both bases $f^i$ and $f^p$.}\label{fig:limit}
+\end{figure}
 
 Let $X$ and $Z$ be the shift and clock matrices, $Xe_j=e_{j+1}$ and $Ze_j=e^{2\pi ij/d}e_j$ with indices modulo $d$. The Weyl--Heisenberg operators are the matrices $X^aZ^b$ up to phases. A \emph{stabilizer state} is an eigenvector of some $X^aZ^b$ with $(a,b)\ne(0,0)$.
 
-\begin{corollary}\label{cor:wh}
+\begin{corollary}\label{cor:wh}\isa{Limit_Zero/Weyl_Heisenberg_Limits}{covariant_limit_no_stabilizer}{380}
 Let $d\ge5$ be prime, let $t_n\to0$ with $t_n\neq0$, and let $(gx_n,gy_n)_g$ be $d^2$-decompositions at $t_n$, where $g$ runs over the Weyl--Heisenberg operators modulo phases. Let $(x,y)$ be a limit point of $(x_n,y_n)$. Then neither $x$ nor $y$ is a stabilizer state.
 \end{corollary}
 \begin{proof}
@@ -964,7 +1077,7 @@ Yakymenko \cite[Proposition 4]{Y} excludes differentiable covariant families tha
 \end{equation}
 
 \begin{remark}
-For $d\ge5$ Theorem \ref{thm:zero} leaves two kinds of limits open. In the first kind only the $x_k$ lie in an orthonormal basis, the graph $\Gamma$ is connected, and $A_n\ge\mathrm{const}\cdot\sqrt{\abs{t_n}}$. In the second kind neither factor lies in an orthonormal basis and (d) does not apply. For $d=5$ all solutions of \eqref{eq:lim} and \eqref{eq:phase} that we found numerically are excluded by Theorem \ref{thm:zero} (Section \ref{sec:num}). Limits of the first kind exist for $d=2^n\ge8$. In the family of Section \ref{sec:pow2} let $h\to k$. Then $t\to0$, the $x_k$ converge to the vectors of one orthonormal basis, and $\Gamma$ is the complete graph. Indeed the limits of the $y_k$ are, up to signs, the vectors $f^i_j=\frac2d\chi_i-\chi_i(j)e_j$ with $\chi_i(u)=(-1)^{i\cdot u}$, and for $i\neq p$ we have $\ip{f^i_j}{f^p_l}=0$ if and only if $\chi_{i+p}(j)\neq\chi_{i+p}(l)$.
+For $d\ge5$ Theorem \ref{thm:zero} leaves two kinds of limits open. In the first kind only the $x_k$ lie in an orthonormal basis, the graph $\Gamma$ is connected, and $A_n\ge\mathrm{const}\cdot\sqrt{\abs{t_n}}$. In the second kind neither factor lies in an orthonormal basis and (d) does not apply. For $d=5$ all solutions of \eqref{eq:lim} and \eqref{eq:phase} that we found numerically are excluded by Theorem \ref{thm:zero} (Section \ref{sec:num}). Limits of the first kind exist for $d=2^n\ge8$~\isa{Limit_Zero/Limits_Power_Of_Two}{complete_graph_limit_power_of_two}{73}. In the family of Section \ref{sec:pow2} let $h\to k$. Then $t\to0$, the $x_k$ converge to the vectors of one orthonormal basis, and $\Gamma$ is the complete graph. Indeed the limits of the $y_k$ are, up to signs, the vectors $f^i_j=\frac2d\chi_i-\chi_i(j)e_j$ with $\chi_i(u)=(-1)^{i\cdot u}$, and for $i\neq p$ we have $\ip{f^i_j}{f^p_l}=0$ if and only if $\chi_{i+p}(j)\neq\chi_{i+p}(l)$.
 \end{remark}
 
 \section{Proof of the theorem on limits}\label{sec:zeroproof}
@@ -977,7 +1090,7 @@ This section proves Theorem \ref{thm:zero}. We use the notation of Section \ref{
 \subsection{Two groups of vectors}
 Parts (a) and (d) use the next lemma with different scales $s$.
 
-\begin{lemma}\label{lem:groups}
+\begin{lemma}\label{lem:groups}\isa{Limit_Zero/Clusters_At_Zero}{two_clusters}{100}
 Let $K$ and $K'$ be disjoint sets of indices, and let $e\perp e'$ be unit vectors. Suppose that $x_k\to e$ for $k\in K$, that $x_k\to e'$ for $k\in K'$, and that the limits of the $y_k$ with $k\in K$ form an orthonormal basis, and also the limits of the $y_k$ with $k\in K'$. Let $s>0$ be a sequence such that $t/s\to\theta$, $a_{jl}/s\to\alpha_{jl}$ for $j\in K$ and $l\in K'$, and $a_{jk}a_{kl}=o(s)$ for $j\in K$, $l\in K'$, and $k\notin K\cup K'$. Put
 \[ G_j=\frac1d\sum_{m\in K'}\alpha_{jm}\quad(j\in K),\qquad R_l=\frac1d\sum_{m\in K}\alpha_{ml}\quad(l\in K').\]
 Then $\alpha_{jl}=G_j+R_l$, and the limits $Y_k$ satisfy
@@ -1207,7 +1320,7 @@ Let $(s_k)$ be unit vectors of a SIC in $\C^d$. Let $K(s)$ be the complex vector
 $m_{jk}=\ip{s_k}{s_j}\ip{s_j}{v_k}$ is symmetric in $j,k$. The SIC is \emph{nondegenerate} if $K(s)=0$.
 \end{definition}
 
-\begin{theorem}\label{thm:one}
+\begin{theorem}\label{thm:one}\isa{Limit_At_One}{limit_of_normal_decompositions}{89}
 Let $t_n\to1$, $t_n<1$, and suppose that $d^2$-decompositions at $t_n$ exist. Then a subsequence of $(x_k)$ and $(y_k)$, with suitable phases, converges to the same SIC $(s_k)$, and $(x_k-y_k)/\sqrt{1-t_n}$ converges to a nonzero element of $K(s)$.
 \end{theorem}
 \begin{proof}
@@ -1222,8 +1335,8 @@ $(V_{jk}-\overline{V_{kj}})\overline G$ is imaginary. Comparing real and imagina
 
 \begin{corollary}
 \begin{enumerate}
-\item If every SIC in $\C^d$ is nondegenerate, then $\ebr(\Phi_t)>d^2$ for all $t$ in some interval $(1-\varepsilon,1)$.
-\item No path as in Conjecture \ref{conj:two} ends at a nondegenerate SIC.
+\item \isa{Limit_At_One}{rank_near_one}{248} If every SIC in $\C^d$ is nondegenerate, then $\ebr(\Phi_t)>d^2$ for all $t$ in some interval $(1-\varepsilon,1)$.
+\item \isa{Excluded_Paths}{no_path_to_nondegenerate_sic}{106} No path as in Conjecture \ref{conj:two} ends at a nondegenerate SIC.
 \end{enumerate}
 \end{corollary}
 
@@ -1233,7 +1346,7 @@ The linear system for $K(s)$ was solved numerically for one Weyl--Heisenberg SIC
 
 For $0\le t\le1$ and $d=2,3$, continuous families were given in \cite{PPPR}. The following formulas also cover negative $t$.
 
-\begin{proposition}\label{prop:small}
+\begin{proposition}\label{prop:small}\isa{Dimension_Two}{entanglement_breaking_rank_two}{147}\isa{Dimension_Three}{entanglement_breaking_rank_three}{112}\isa{Decomposition_Paths}{path_dimension_two}{145}\isa{Decomposition_Paths}{path_dimension_three}{295}
 For $d=2,3$ and all $-1/d\le t\le1$ we have $\ebr(\Phi_t)=d^2$. There are decompositions that are Weyl--Heisenberg orbits of pairs $(x,y)$ depending continuously on $t$, with $x=y$ at $t=1$.
 \begin{itemize}
 \item For $d=3$ let $x=(s,1,1)$ and $y=(-s,1+s,1+s)$, normalised, for $1-\sqrt3\le s\le0$. Then
@@ -1250,13 +1363,46 @@ The second identity in \eqref{eq:choi} for an orbit $(gx,gy)$ with weights $(d+t
 So the endpoints are $s=1-\sqrt3$ and $s=0$, and $\tau$ has no critical point between them. For $d=2$ the condition is that the products of the Bloch coordinates equal $\tau$. Both Bloch vectors have length one because $u^2$ is a root of $2z^2-(1+3\tau^2)z+2\tau^2=0$.
 \end{proof}
 
+\noindent Figure \ref{fig:bloch} shows the vectors for $d=2$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\begin{scope}[xshift=0.00cm]
+\draw (0,0) circle (1.35);\draw[black!45] (-1.35,0) arc[start angle=180,end angle=360,x radius=1.35,y radius=0.372];\draw[black!45,dashed] (1.35,0) arc[start angle=0,end angle=180,x radius=1.35,y radius=0.372];
+\draw[thick] (0.395,-1.033)--(-1.029,0.640);\draw[thick] (0.395,-1.033)--(1.029,0.858);\draw[thick] (0.395,-1.033)--(-0.395,-0.466);\draw[thick] (-1.029,0.640)--(1.029,0.858);\draw[thick] (-1.029,0.640)--(-0.395,-0.466);\draw[densely dotted,thick] (1.029,0.858)--(-0.395,-0.466);
+\draw[dashed] (0.395,-1.033)--(-0.395,1.033);\draw[dashed] (-1.029,0.640)--(1.029,-0.640);\draw[dashed] (1.029,0.858)--(-1.029,-0.858);\draw[dashed] (-0.395,-0.466)--(0.395,0.466);\draw[fill=white,thick] (-0.480,0.948) rectangle (-0.310,1.118);\draw[fill=white,thick] (0.944,-0.725) rectangle (1.114,-0.555);\draw[fill=white,thick] (-1.114,-0.943) rectangle (-0.944,-0.773);\draw[fill=white,thick] (0.310,0.381) rectangle (0.480,0.551);\fill (0.395,-1.033) circle (2.7pt);\fill (-1.029,0.640) circle (2.7pt);\fill (1.029,0.858) circle (2.7pt);\fill (-0.395,-0.466) circle (2.7pt);
+\node at (0,-1.8) {$t=-\frac12$};
+\end{scope}
+\begin{scope}[xshift=3.70cm]
+\draw (0,0) circle (1.35);\draw[black!45] (-1.35,0) arc[start angle=180,end angle=360,x radius=1.35,y radius=0.372];\draw[black!45,dashed] (1.35,0) arc[start angle=0,end angle=180,x radius=1.35,y radius=0.372];
+\draw[thick] (0.484,-0.347)--(-1.260,-0.133);\draw[thick] (0.484,-0.347)--(1.260,0.133);\draw[densely dotted,thick] (-1.260,-0.133)--(-0.484,0.347);\draw[densely dotted,thick] (1.260,0.133)--(-0.484,0.347);
+\draw[fill=white,thick] (-0.085,1.213) rectangle (0.085,1.383);\draw[fill=white,thick] (-0.085,-1.383) rectangle (0.085,-1.213);\draw[fill=white,thick] (-0.085,-1.383) rectangle (0.085,-1.213);\draw[fill=white,thick] (-0.085,1.213) rectangle (0.085,1.383);\fill (0.484,-0.347) circle (2.7pt);\fill (-1.260,-0.133) circle (2.7pt);\fill (1.260,0.133) circle (2.7pt);\fill (-0.484,0.347) circle (2.7pt);
+\node at (0,-1.8) {$t=0$};
+\end{scope}
+\begin{scope}[xshift=7.40cm]
+\draw (0,0) circle (1.35);\draw[black!45] (-1.35,0) arc[start angle=180,end angle=360,x radius=1.35,y radius=0.372];\draw[black!45,dashed] (1.35,0) arc[start angle=0,end angle=180,x radius=1.35,y radius=0.372];
+\draw[thick] (0.472,-0.054)--(-1.230,-0.415);\draw[thick] (0.472,-0.054)--(1.230,-0.154);\draw[thick] (0.472,-0.054)--(-0.472,0.623);\draw[thick] (-1.230,-0.415)--(1.230,-0.154);\draw[densely dotted,thick] (-1.230,-0.415)--(-0.472,0.623);\draw[densely dotted,thick] (1.230,-0.154)--(-0.472,0.623);
+\draw[dashed] (0.472,-0.054)--(0.198,1.041);\draw[dashed] (-1.230,-0.415)--(-0.517,-1.238);\draw[dashed] (1.230,-0.154)--(0.517,-1.129);\draw[dashed] (-0.472,0.623)--(-0.198,1.326);\draw[fill=white,thick] (0.113,0.956) rectangle (0.283,1.126);\draw[fill=white,thick] (-0.602,-1.323) rectangle (-0.432,-1.153);\draw[fill=white,thick] (0.432,-1.214) rectangle (0.602,-1.044);\draw[fill=white,thick] (-0.283,1.241) rectangle (-0.113,1.411);\fill (0.472,-0.054) circle (2.7pt);\fill (-1.230,-0.415) circle (2.7pt);\fill (1.230,-0.154) circle (2.7pt);\fill (-0.472,0.623) circle (2.7pt);
+\node at (0,-1.8) {$t=\frac12$};
+\end{scope}
+\begin{scope}[xshift=11.10cm]
+\draw (0,0) circle (1.35);\draw[black!45] (-1.35,0) arc[start angle=180,end angle=360,x radius=1.35,y radius=0.372];\draw[black!45,dashed] (1.35,0) arc[start angle=0,end angle=180,x radius=1.35,y radius=0.372];
+\draw[thick] (0.395,0.466)--(-1.029,-0.858);\draw[thick] (0.395,0.466)--(1.029,-0.640);\draw[thick] (0.395,0.466)--(-0.395,1.033);\draw[thick] (-1.029,-0.858)--(1.029,-0.640);\draw[thick] (-1.029,-0.858)--(-0.395,1.033);\draw[densely dotted,thick] (1.029,-0.640)--(-0.395,1.033);
+\fill (0.395,0.466) circle (2.7pt);\fill (-1.029,-0.858) circle (2.7pt);\fill (1.029,-0.640) circle (2.7pt);\fill (-0.395,1.033) circle (2.7pt);\draw[thick] (0.275,0.346) rectangle (0.515,0.586);\draw[thick] (-1.149,-0.978) rectangle (-0.909,-0.738);\draw[thick] (0.909,-0.760) rectangle (1.149,-0.520);\draw[thick] (-0.515,0.913) rectangle (-0.275,1.153);
+\node at (0,-1.8) {$t=1$};
+\end{scope}
+\end{tikzpicture}
+\caption{The four pairs $(x_k,y_k)$ of Proposition \ref{prop:small} for $d=2$ in the Bloch ball. Discs are the vectors $x_k$, which are joined by solid lines (dotted if behind), and squares are the vectors $y_k$. A dashed line joins $x_k$ and $y_k$ of the same term (not drawn for $t=0$). At $t=1$ the two vectors of each term agree, and the four points form a regular tetrahedron, which is a SIC. At $t=-\frac12$ they are opposite to each other. At $t=0$ the $x_k$ are the corners of a square on the equator, and each pole is $y_k$ for two values of $k$.}\label{fig:bloch}
+\end{figure}
+
 A covariant decomposition requires $d^2-1$ real equations for a pair of vectors with $4d-4$ real parameters. The number of parameters is at least the number of equations only for $d\le3$. Nevertheless there are solutions for some larger $d$, as the next section shows.
 
 \section{Powers of two}\label{sec:pow2}
 
 In this section we prove Theorem \ref{thm:pow2}. For $a,b\in\Z_2^n$ let $D_{a,b}$ be the $d\times d$ matrix with $D_{a,b}e_u=(-1)^{b\cdot u}e_{u+a}$. The $d^2$ matrices $D_{a,b}$ are the $n$-qubit Pauli matrices up to phases.
 
-\begin{lemma}\label{lem:orbit}
+\begin{lemma}\label{lem:orbit}\isa{Pauli_Orbits}{orbit_decomposition}{245}
 Let $x,y\in\C^d$ be unit vectors, let $-1/d<t\le1$, and suppose that $\ip x{Dx}\overline{\ip y{Dy}}=\frac t{d+t}$ for all $D=D_{a,b}$ with $(a,b)\neq(0,0)$. Then $\Phi_t(X)=\frac{d+t}d\sum_{a,b}(D_{a,b}x)(D_{a,b}y)^*\,X\,(D_{a,b}y)(D_{a,b}x)^*$.
 \end{lemma}
 \begin{proof}
@@ -1306,7 +1452,7 @@ By Theorem \ref{thm:one} the SIC at the end of the path for $d=8$ is degenerate,
 
 Let $d=5$ and $-\frac15\le t\le1$. Suppose that $\Phi_t(X)=\sum_{k=1}^{25}R_kXR_k^*$ with $R_k=\sqrt{w_k}\,x_ky_k^*$ and unit vectors $x_k,y_k\in\C^5$. A \emph{symmetry} of the decomposition is a unitary $U$ for which there is a permutation $\pi$ with $UR_kU^*\in\C R_{\pi(k)}$ for all $k$. The decomposition is \emph{transitive} if for all $j,k$ there is a symmetry with $\pi(j)=k$.
 
-\begin{theorem}\label{thm:five}
+\begin{theorem}\label{thm:five}\isa{Dimension_Five/Transitive_Decompositions}{no_transitive_decomposition}{277}
 Let $d=5$ and $-\frac15\le t<1$, $t\neq0$. Then $\Phi_t$ has no transitive decomposition with $25$ terms.
 \end{theorem}
 
@@ -1340,7 +1486,18 @@ From now on let $x$ and $y$ be unit vectors with \eqref{eq:cov}. Both sides of t
 
 Let $C$ be a unitary such that the matrices $CD_gC^*$ are multiples of the $D_g$ in another order. Then $Cx$ and $Cy$ also satisfy \eqref{eq:cov}, since the factors cancel. We use this for $C=D_p$, for the Fourier transform, and for the diagonal matrices with the entries $\omega^{su^2}$, which commute with $Z$ and map $X$ to a multiple of $XZ^{2s}$. We may also exchange $x$ and $y$, and multiply them by numbers of modulus one.
 
-For a line $\ell=\Z_5g$ and $c\in\Z_5$ let $E_{\ell,c}=\frac15\sum_k\omega^{-kc}D_{kg}$, where $g$ is a fixed generator of $\ell$. These are the rank-one projections of an orthonormal basis, and the six bases are mutually unbiased.
+For a line $\ell=\Z_5g$ and $c\in\Z_5$ let $E_{\ell,c}=\frac15\sum_k\omega^{-kc}D_{kg}$, where $g$ is a fixed generator of $\ell$. These are the rank-one projections of an orthonormal basis, and the six bases are mutually unbiased. Figure \ref{fig:lines} shows the six lines.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\draw[black!25] (-1.50,-1.50) rectangle (1.50,1.50);
+\fill (-1.35,-1.35) rectangle +(0.22,0.22);\fill (-1.38,-0.73) -- +(0.28,0) -- +(0.14,0.25) -- cycle;\draw[thick] (-1.24,0.00) circle (3.2pt);\draw[thick] (-1.35,0.51) rectangle +(0.22,0.22);\draw[very thick] (-1.35,1.13) -- +(0.22,0.22) +(0,0.22) -- +(0.22,0);\draw[thick] (-0.73,-1.35) rectangle +(0.22,0.22);\fill (-0.73,-0.73) rectangle +(0.22,0.22);\draw[thick] (-0.62,0.00) circle (3.2pt);\draw[very thick] (-0.73,0.51) -- +(0.22,0.22) +(0,0.22) -- +(0.22,0);\fill (-0.76,1.13) -- +(0.28,0) -- +(0.14,0.25) -- cycle;\fill (0.00,-1.24) circle (3.2pt);\fill (0.00,-0.62) circle (3.2pt);\node at (0,0) {$0$};\fill (0.00,0.62) circle (3.2pt);\fill (0.00,1.24) circle (3.2pt);\fill (0.48,-1.35) -- +(0.28,0) -- +(0.14,0.25) -- cycle;\draw[very thick] (0.51,-0.73) -- +(0.22,0.22) +(0,0.22) -- +(0.22,0);\draw[thick] (0.62,0.00) circle (3.2pt);\fill (0.51,0.51) rectangle +(0.22,0.22);\draw[thick] (0.51,1.13) rectangle +(0.22,0.22);\draw[very thick] (1.13,-1.35) -- +(0.22,0.22) +(0,0.22) -- +(0.22,0);\draw[thick] (1.13,-0.73) rectangle +(0.22,0.22);\draw[thick] (1.24,0.00) circle (3.2pt);\fill (1.10,0.51) -- +(0.28,0) -- +(0.14,0.25) -- cycle;\fill (1.13,1.13) rectangle +(0.22,0.22);
+\node at (-1.24,-1.72) {$-2$};\node at (-1.74,-1.24) {$-2$};\node at (-0.62,-1.72) {$-1$};\node at (-1.74,-0.62) {$-1$};\node at (0.00,-1.72) {$0$};\node at (-1.74,0.00) {$0$};\node at (0.62,-1.72) {$1$};\node at (-1.74,0.62) {$1$};\node at (1.24,-1.72) {$2$};\node at (-1.74,1.24) {$2$};\node at (0,-2.2) {$a$};\node at (-2.25,0) {$b$};
+\fill (3.20,1.35) circle (3.2pt);\node[right] at (3.45,1.35) {$a=0$};\draw[thick] (3.20,0.81) circle (3.2pt);\node[right] at (3.45,0.81) {$b=0$};\fill (3.09,0.16) rectangle +(0.22,0.22);\node[right] at (3.45,0.27) {$b=a$};\draw[thick] (3.09,-0.38) rectangle +(0.22,0.22);\node[right] at (3.45,-0.27) {$b=2a$};\fill (3.06,-0.92) -- +(0.28,0) -- +(0.14,0.25) -- cycle;\node[right] at (3.45,-0.81) {$b=3a$};\draw[very thick] (3.09,-1.46) -- +(0.22,0.22) +(0,0.22) -- +(0.22,0);\node[right] at (3.45,-1.35) {$b=4a$};
+\end{tikzpicture}
+\caption{The $24$ points $g=(a,b)\ne0$ of $\Z_5^2$ and the six lines through $0$. The four points of a line have the same symbol. The matrices $D_g$ for $g$ on one line commute, and their common eigenvectors form an orthonormal basis. The six bases are mutually unbiased. Condition \eqref{eq:cov} is one equation for each of the $24$ points.}\label{fig:lines}
+\end{figure}
 
 \subsection{One line}
 \begin{lemma}\label{lem:line}
@@ -1393,7 +1550,7 @@ Put
 \[ k=\tfrac15(1+4\tau)=\frac{1+t}{5+t}>0,\qquad l=\tfrac15(1-6\tau)=\frac{1-t}{5+t}>0 .\]
 Then $k-l=2\tau\neq0$. By \eqref{eq:corr} we have $K(0,0)=k$. For $s\ne0$ we have $K(0,s)+K(s,0)=k$, $K(0,s)-K(s,0)=l$, and $K(a,s)=0$ if also $a\neq0$.
 
-\begin{lemma}\label{lem:notodd}
+\begin{lemma}\label{lem:notodd}\isa{Dimension_Five/Even_Planes}{no_odd_pair}{73}
 The vectors $x$ and $y$ are not both odd.
 \end{lemma}
 \begin{proof}
@@ -1514,7 +1671,7 @@ Let $\Phi:M_d\to M_r$ be a channel with Kraus operators $A_1,\dots,A_N$. In addi
 \item For $S\subseteq M_d$ let $S^\perp$ be the orthogonal complement for the inner product $\Tr(A^*B)$.
 \end{itemize}
 
-\begin{theorem}\label{thm:criterionfull}
+\begin{theorem}\label{thm:criterionfull}\isa{Same_Operator_System}{same_operator_system_iff}{94}
 For channels $\Phi_1,\Phi_2$ with input space $M_d$ the following are equivalent.
 \begin{enumerate}
 \item $S_{\Phi_1}=S_{\Phi_2}$.
@@ -1527,14 +1684,14 @@ For channels $\Phi_1,\Phi_2$ with input space $M_d$ the following are equivalent
 
 \noindent Theorem \ref{thm:criterion} is the equivalence of (1) and (2). The proof uses two lemmas.
 
-\begin{lemma}\label{lem:kraus}
+\begin{lemma}\label{lem:kraus}\isa{Operator_Systems}{dim_operator_system}{145}
 $S_\Phi$ is the span of the Kraus operators of $\Phi^*\circ\Phi$. In particular $\dim S_\Phi=\cplus(\Phi^*\circ\Phi)$.
 \end{lemma}
 \begin{proof}
 We have $\Phi^*(\Phi(X))=\sum_{i,j}A_i^*A_jXA_j^*A_i=\sum_{i,j}(A_i^*A_j)X(A_i^*A_j)^*$.
 \end{proof}
 
-\begin{lemma}\label{lem:orth}
+\begin{lemma}\label{lem:orth}\isa{Same_Operator_System}{orthogonal_outputs}{58}
 Let $\xi,\eta\in\C^k\otimes\C^d$ correspond to the $d\times k$ matrices $X,Y$. The outputs of $\xi\xi^*$ and $\eta\eta^*$ under $\id_k\otimes\Phi$ are orthogonal if and only if $YX^*\in S_\Phi^\perp$.
 \end{lemma}
 \begin{proof}
@@ -1558,8 +1715,8 @@ The next theorem describes all channels with a given operator system. By an oper
 \begin{theorem}\label{thm:allchannels}
 Let $S\subseteq M_d$ be an operator system and let $N\ge1$.
 \begin{enumerate}
-\item Up to an isometry on the output, the channels with $N$ Kraus operators and $S_\Phi\subseteq S$ correspond to the positive semidefinite matrices $P=[P_{ij}]\in M_N(S)$ with $\sum_iP_{ii}=I$. The correspondence is $P_{ij}=A_i^*A_j$, and $S_\Phi$ is the span of the entries $P_{ij}$.
-\item There is a channel with Choi rank $N$ and $S_\Phi=S$ if and only if $N^2\ge\dim S$.
+\item \isa{All_Channels}{channel_of_blocks}{81}\isa{All_Channels}{blocks_of_channel}{71}\isa{All_Channels}{channels_with_equal_blocks}{113} Up to an isometry on the output, the channels with $N$ Kraus operators and $S_\Phi\subseteq S$ correspond to the positive semidefinite matrices $P=[P_{ij}]\in M_N(S)$ with $\sum_iP_{ii}=I$. The correspondence is $P_{ij}=A_i^*A_j$, and $S_\Phi$ is the span of the entries $P_{ij}$.
+\item \isa{Channel_With_System}{channel_with_system}{78}\isa{Channel_With_System}{dim_operator_system_le}{216} There is a channel with Choi rank $N$ and $S_\Phi=S$ if and only if $N^2\ge\dim S$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -1572,14 +1729,14 @@ For small $\varepsilon$ the matrix $P$ is positive definite, and $\sum_iP_{ii}=I
 
 So the smallest Choi rank of a channel with operator system $S$ is $\lceil\sqrt{\dim S}\,\rceil$, and every larger Choi rank occurs. The channel in (2) has output dimension at most $Nd$. Hence the smallest output dimension $\gamma(S)$ of a channel with operator system $S$ satisfies $\gamma(S)\le d\lceil\sqrt{\dim S}\,\rceil\le d^2$. Levene, Paulsen, and Todorov proved $\gamma(S)\le2d^2$ in \cite[Corollary IV.2]{LPT}.
 
-\begin{proposition}\label{prop:noiseless}
+\begin{proposition}\label{prop:noiseless}\isa{Noiseless_Form}{noiseless_form}{48}\isa{Noiseless_Form}{noiseless_factor}{102}
 Let $\A$ be the $C^*$-algebra generated by $S_\Phi$. Then $\Phi(X)=W\tilde\Phi(X)W^*$, where the Kraus operators of $\tilde\Phi$ are block columns with entries in $\A$, $W$ is an isometry on the span of their ranges, and $S_{\tilde\Phi}=S_\Phi$. If $\A=M_n\otimes I_m$, then $\tilde\Phi=\Psi\otimes\id_m$ for a channel $\Psi$ on $M_n$ with $S_\Phi=S_\Psi\otimes I_m$.
 \end{proposition}
 \begin{proof}
 Let $C=[A_1\cdots A_N]$ and $P=C^*C\in M_N(\A)$. The square root $B=P^{1/2}$ is again in $M_N(\A)$, and $C=WB$ by polar decomposition. So $A_j=WB_j$, where $B_j$ is the $j$-th block column of $B$. If $\A=M_n\otimes I_m$, then $B_j=b_j\otimes I_m$, and the $b_j$ are the Kraus operators of $\Psi$.
 \end{proof}
 
-\begin{corollary}\label{cor:scalar}
+\begin{corollary}\label{cor:scalar}\isa{Scalar_Operator_Systems}{scalar_system_tensor}{62}\isa{Scalar_Operator_Systems}{tensor_system_scalar}{182}\isa{Small_Output_Dimension}{scalar_system_isometry}{38}
 $S_\Phi=\C I$ if and only if $\Phi(X)=V(X\otimes\rho)V^*$ for a density matrix $\rho$ and an isometry $V$. If the output dimension is less than $2d$, this means that $\Phi(X)=VXV^*$ for an isometry $V$.
 \end{corollary}
 \begin{proof}
@@ -1598,11 +1755,11 @@ S_1=\K^*\K,\qquad S_{k+1}=\K^*S_k\K .
 \end{equation}
 It follows that $S_k\subseteq S_{k+1}$, and that the sequence is constant from $k$ on if $S_k=S_{k+1}$ \cite[Lemma 4.3]{SD}. Moreover $W\in N_{k+1}$ if and only if $AWB^*\in N_k$ for all $A,B\in\K$. Singh, Rahaman, and Datta \cite{SRD} proved that $S_k=M_d$ for some $k$ if and only if $\Phi$ is mixing.
 
-\begin{example}\label{ex:mixing}
+\begin{example}\label{ex:mixing}\isa{Number_Of_Powers}{dephasing_example}{180}
 Let $\Phi_1$ be the completely dephasing channel on $M_2$, and let $\Phi_2(X)=H\Phi_1(X)H$ with the Hadamard matrix $H$. Both operator systems consist of the diagonal matrices. But $\Phi_1^2=\Phi_1$ and $\Phi_2^2(X)=\Tr(X)I/2$, so $S_{\Phi_1^2}\ne S_{\Phi_2^2}=M_2$.
 \end{example}
 
-\begin{lemma}\label{lem:codim}
+\begin{lemma}\label{lem:codim}\isa{Finite_Test}{codimension_one_step}{45}
 If $\dim S_k=d^2-1$, then $S_{k+1}=M_d$.
 \end{lemma}
 \begin{proof}
@@ -1615,7 +1772,7 @@ Let $u,v\in\C^d$ with $Zu\perp Zv$. For $A,B\in\mathcal L$,
 Since $S_k=\mathcal L^*\mathcal L$, the matrix $(Mu)(Mv)^*$ is in $S_k^\perp=\C Z$. A nonzero matrix of rank one that is a multiple of a Hermitian matrix has nonzero trace, and $\Tr Z=0$. So $(Mu)(Mv)^*=0$, and $Mu=0$ or $Mv=0$. As $A_0M=cZ$, this means $Zu=0$ or $Zv=0$. But $Z$ is Hermitian, nonzero, and of trace zero, so it has two orthogonal eigenvectors $u,v$ with nonzero eigenvalues, a contradiction.
 \end{proof}
 
-\begin{theorem}\label{thm:finite}
+\begin{theorem}\label{thm:finite}\isa{Finite_Test}{finite_test_for_powers}{166}
 Let $d\ge2$. If $S_{\Phi_1^k}=S_{\Phi_2^k}$ for $1\le k\le d^2-2$, then $S_{\Phi_1^k}=S_{\Phi_2^k}$ for all $k$.
 \end{theorem}
 \begin{proof}
@@ -1628,18 +1785,33 @@ Suppose that the systems agree for $k\le m$ and differ for $k=m+1$, where $m\ge1
 Hence $m+1\le d^2-2$.
 \end{proof}
 
+\noindent Figure \ref{fig:stairs} illustrates the argument.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,every node/.style={font=\small}]
+\fill[pattern=north east lines,pattern color=black!45] (0,0.36) -- (0.95,0.72) -- (1.90,1.08) -- (2.85,1.44) -- (3.80,1.80) -- (4.75,2.16) -- (5.70,2.52) -- (6.65,2.88) -- (6.65,0) -- (0,0) -- cycle;
+\draw[->] (0,0) -- (8.07,0) node[right] {$k$};\draw[->] (0,0) -- (0,3.67) node[above] {$\dim S_k$};
+\draw (0.00,0.06)--(0.00,-0.06) node[below] {$0$};\draw (0.95,0.06)--(0.95,-0.06) node[below] {$1$};\draw (1.90,0.06)--(1.90,-0.06) node[below] {$2$};\draw (2.85,0.06)--(2.85,-0.06) node[below] {$3$};\draw (3.80,0.06)--(3.80,-0.06) node[below] {$4$};\draw (4.75,0.06)--(4.75,-0.06) node[below] {$5$};\draw (5.70,0.06)--(5.70,-0.06) node[below] {$6$};\draw (6.65,0.06)--(6.65,-0.06) node[below] {$7$};\draw (7.60,0.06)--(7.60,-0.06) node[below] {$8$};\draw (0.06,0.36)--(-0.06,0.36) node[left] {$1$};\draw (0.06,0.72)--(-0.06,0.72) node[left] {$2$};\draw (0.06,1.08)--(-0.06,1.08) node[left] {$3$};\draw (0.06,1.80)--(-0.06,1.80) node[left] {$5$};\draw (0.06,2.88)--(-0.06,2.88) node[left] {$8$};\draw (0.06,3.24)--(-0.06,3.24) node[left] {$9$};
+\draw[dashed] (0,2.88) -- (7.89,2.88);\draw[dotted] (0,3.24) -- (7.89,3.24);
+\draw (0,0.36) -- (0.95,0.72) -- (1.90,1.08) -- (2.85,1.44) -- (3.80,1.80) -- (4.75,2.16) -- (5.70,2.52) -- (6.65,2.88) -- (7.60,3.24);\draw[fill=white,thick] (0.00,0.36) circle (2.5pt);\draw[fill=white,thick] (0.95,0.72) circle (2.5pt);\draw[fill=white,thick] (1.90,1.08) circle (2.5pt);\draw[fill=white,thick] (2.85,1.44) circle (2.5pt);\draw[fill=white,thick] (3.80,1.80) circle (2.5pt);\draw[fill=white,thick] (4.75,2.16) circle (2.5pt);\draw[fill=white,thick] (5.70,2.52) circle (2.5pt);\draw[fill=white,thick] (6.65,2.88) circle (2.5pt);\draw[fill=white,thick] (7.60,3.24) circle (2.5pt);
+\draw[very thick] (0,0.36) -- (0.95,0.72) -- (1.90,1.08) -- (2.85,1.80) -- (3.80,3.24) -- (4.75,3.24) -- (5.70,3.24) -- (6.65,3.24) -- (7.60,3.24);\fill (0.00,0.36) circle (2.7pt);\fill (0.95,0.72) circle (2.7pt);\fill (1.90,1.08) circle (2.7pt);\fill (2.85,1.80) circle (2.7pt);\fill (3.80,3.24) circle (2.7pt);\fill (4.75,3.24) circle (2.7pt);\fill (5.70,3.24) circle (2.7pt);\fill (6.65,3.24) circle (2.7pt);\fill (7.60,3.24) circle (2.7pt);
+\end{tikzpicture}
+\caption{The proof of Theorem \ref{thm:finite} for $d=3$. As long as two sequences agree and can still differ later, the dimension of the common system grows by at least one in each step, so it stays out of the hatched region. Circles show the slowest growth. It reaches $d^2-1=8$ (dashed line) at $k=d^2-2=7$, and from there the next system is $M_3$ by Lemma \ref{lem:codim}. Discs show the longest sequence that occurs in Theorem \ref{thm:dimtwo}, with the dimensions $2,3,5,9$ for $k=1,2,3,4$.}\label{fig:stairs}
+\end{figure}
+
 By Theorem \ref{thm:criterionfull} the test has an operational form. For pure inputs $\xi,\eta\in\C^d\otimes\C^d$ count the number of uses of the channel on the second factor after which the outputs are still orthogonal. All systems $S_{\Phi_1^k}$ and $S_{\Phi_2^k}$ agree if and only if this number is the same for both channels and all $\xi,\eta$.
 
 The first system says little about the second.
 
-\begin{theorem}\label{thm:first}
+\begin{theorem}\label{thm:first}\isa{Almost_Every_Unitary}{almost_every_unitary_changes_second_system}{192}
 Let $\Phi:M_d\to M_d$ be a channel that is not a unitary conjugation, and suppose that $S_{\Phi^2}\ne M_d$. For almost every unitary $U$ the channel $\Psi(X)=U\Phi(X)U^*$ satisfies $S_\Psi=S_\Phi$ and $S_{\Psi^2}\ne S_{\Phi^2}$.
 \end{theorem}
 \begin{proof}
 Let $S=S_\Phi$ and $T=S_{\Phi^2}$. The Kraus space of $\Psi$ is $U\K$, so $S_\Psi=S$ and $S_{\Psi^2}=\K^*(U^*SU)\K$. By Corollary \ref{cor:scalar}, $S\ne\C I$. The span of all $U^*SU$ is invariant under unitary conjugation, contains $I$, and contains a nonzero matrix of trace zero, so it is $M_d$. If $S_{\Psi^2}\subseteq T$ for every $U$, then $\K^*M_d\K\subseteq T$. But $\K^*M_d\K$ is spanned by the operators $(A^*x)(B^*y)^*$ with $A,B\in\K$ and $x,y\in\C^d$, and the vectors $A^*x$ span $\C^d$ because $\sum A_i^*A_i=I$. So $\K^*M_d\K=M_d$, which contradicts $T\ne M_d$. Hence $S_{\Psi^2}\subseteq T$ fails for some $U$. This inclusion is a real-analytic condition on $U$, and the unitary group is connected, so it fails for almost every $U$.
 \end{proof}
 
-\begin{theorem}\label{thm:qubit}
+\begin{theorem}\label{thm:qubit}\isa{Qubit_Systems}{qubit_system_dimension}{298}\isa{Qubit_Classification}{scalar_system_iff}{22}\isa{Qubit_Classification}{qubit_two_dimensional}{171}\isa{Number_Of_Powers}{number_of_powers_two}{249}
 Let $\Phi:M_2\to M_2$ be a channel. Then $\dim S_1$ is $1$, $2$, or $4$.
 \begin{enumerate}
 \item If $\dim S_1=1$, then $\Phi$ is a unitary conjugation and $S_k=\C I$ for all $k$.
@@ -1669,8 +1841,8 @@ The systems of two classical channels agree for all $k\le m$ if and only if the 
 \begin{theorem}\label{thm:lower}
 Let $a,b\ge1$ be coprime.
 \begin{enumerate}
-\item Let $d=a+b+2$. There are classical channels $\Phi_1,\Phi_2$ on $d$ symbols with $S_{\Phi_1^k}=S_{\Phi_2^k}$ for $k\le ab$ and $S_{\Phi_1^k}\ne S_{\Phi_2^k}$ for all $k>ab$.
-\item Let $a<b$ and $d=a+b+1$. The same holds with $a(b-1)$ in place of $ab$.
+\item \isa{Agreement_Of_Powers}{powers_agree_product}{76} Let $d=a+b+2$. There are classical channels $\Phi_1,\Phi_2$ on $d$ symbols with $S_{\Phi_1^k}=S_{\Phi_2^k}$ for $k\le ab$ and $S_{\Phi_1^k}\ne S_{\Phi_2^k}$ for all $k>ab$.
+\item \isa{Agreement_Of_Powers}{powers_agree_even}{98} Let $a<b$ and $d=a+b+1$. The same holds with $a(b-1)$ in place of $ab$.
 \end{enumerate}
 \end{theorem}
 
@@ -1723,7 +1895,7 @@ Remove $r$, and let $s\to q_j$ for all $j\not\equiv a$ modulo $b$. Again $\Phi_2
 
 For classical channels the upper bound can be halved.
 
-\begin{proposition}\label{prop:classicalupper}
+\begin{proposition}\label{prop:classicalupper}\isa{Agreement_Of_Powers}{classical_finite_test}{151}
 Let $d\ge2$, and let $\Phi_1,\Phi_2$ be classical channels on $d$ symbols. If $S_{\Phi_1^k}=S_{\Phi_2^k}$ for $1\le k\le d(d-1)/2$, then the systems agree for all $k$.
 \end{proposition}
 \begin{proof}
@@ -1736,7 +1908,7 @@ The graph $G_k$ is known as the $k$-step competition graph of the directed graph
 
 Let $\A_k$ be the $C^*$-algebra generated by $S_k$, and let $C_k=S_k'$ be the commutant of $S_k$. Since $S_k$ is self-adjoint and contains $I$, we have $\A_k=C_k'$. So $\A_k$ and $C_k$ determine each other. We first prove Theorem \ref{thm:algebras}(1). The idea is that the sequence $C_k$ satisfies a recursion that involves a single $*$-homomorphism on the stable range of $\K$, and that a strict chain of subalgebras of $M_h$ has at most $2h-1$ members.
 
-\begin{lemma}[{\cite[Lemma 3.5]{JR}}]\label{lem:chain}
+\begin{lemma}[{\cite[Lemma 3.5]{JR}}]\label{lem:chain}\isa{Projection_Families}{strict_chain_bound}{519}
 A strict chain of unital $*$-subalgebras of $M_h$ has at most $2h-1$ members.
 \end{lemma}
 \begin{proof}
@@ -1754,7 +1926,7 @@ So $f$ increases strictly along a strict chain, and its values lie between $1$ a
 Let $H_0=\C^d$ and $H_{i+1}=\spn\{Av:A\in\K,\ v\in H_i\}$. Then $H_0\supseteq H_1\supseteq\cdots$, and the sequence is constant as soon as two consecutive terms agree. Let $e$ be the least index with $H_i=H_e$ for all $i\ge e$, and let $H=H_e$ and $h=\dim H\ge1$. Then $e\le d-h$.
 
 \begin{theorem}\label{thm:algebrasfull}
-The algebra $\A_k$ is the same for all $k\ge d+h-2$. In particular it is the same for all $k\ge2d-2$.
+The algebra $\A_k$ is the same for all $k\ge d+h-2$~\isa{Stable_Algebras}{generated_algebras_constant}{172}. In particular it is the same for all $k\ge2d-2$~\isa{Stable_Algebras}{generated_algebras_constant_bound}{217}.
 \end{theorem}
 \begin{proof}
 Let $P_i$ be the projection onto $H_i$, and let $S_k^i=P_iS_kP_i\subseteq B(H_i)$ for $k\ge0$, where $S_0=\C I$. Let $C_k^i$ be the commutant of $S_k^i$ in $B(H_i)$. Since $\K$ maps $H_i$ into $H_{i+1}$, \eqref{eq:rec} gives $S_{k+1}^i=(\K|_{H_i})^*S_k^{i+1}(\K|_{H_i})$.
@@ -1773,7 +1945,7 @@ C_{k+1}^i=\{X\in C_1^i:\pi_i(X)\in C_k^{i+1}\} .
 \emph{Conclusion.} For $i=e$ we have $H_{e+1}=H_e=H$, and \eqref{eq:comm} expresses $C_{k+1}^e$ by $C_k^e$. So if $C_k^e=C_{k+1}^e$, then the sequence is constant from $k$ on. It starts with $C_0^e=B(H)$. By Lemma \ref{lem:chain} it has at most $2h-2$ strict steps, so it is constant for $k\ge2h-2$. By \eqref{eq:comm} for $i=e-1,\dots,0$, the sequence $C_k^i$ is constant for $k\ge2h-2+e-i$. For $i=0$ this is $2h-2+e\le d+h-2\le2d-2$.
 \end{proof}
 
-\begin{corollary}\label{cor:invariant}
+\begin{corollary}\label{cor:invariant}\isa{Stable_Algebras}{generated_algebras_agree}{229}\isa{Stable_Systems}{eventual_agreement}{221}
 Suppose that $S_{\Phi_1^k}=S_{\Phi_2^k}$ for $1\le k\le2d-2$.
 \begin{enumerate}
 \item For every $k$, the systems $S_{\Phi_1^k}$ and $S_{\Phi_2^k}$ generate the same $C^*$-algebra.
@@ -1811,7 +1983,7 @@ For a unital channel $\Phi$ the algebra $C_k$ is the multiplicative domain of $\
 
 \subsection*{The optimal multiplicative index} We now prove Theorem \ref{thm:algebras}(2). The \emph{multiplicative index} of a unital channel is the least $k$ such that $C_j=C_k$ for all $j\ge k$.
 
-\begin{theorem}\label{thm:index}
+\begin{theorem}\label{thm:index}\isa{Index_Example}{index_example}{255}
 For every $d\ge2$ there is a unital channel on $M_d$ with multiplicative index $2d-2$. For this channel $\A_1\subsetneq\A_2\subsetneq\dots\subsetneq\A_{2d-2}=M_d$.
 \end{theorem}
 \begin{proof}
@@ -1829,7 +2001,7 @@ So the algebras $\A_1,\dots,\A_{2d-2}$ are strictly increasing and $\A_{2d-2}=M_
 
 The examples of Section \ref{sec:lower} are exceptional. For typical channels a logarithmic number of powers is enough.
 
-\begin{theorem}\label{thm:generic}
+\begin{theorem}\label{thm:generic}\isa{Typical_Channels}{typical_channels}{195}
 Let $N\ge2$. For almost every channel on $M_d$ with $N$ Kraus operators and every $k\ge1$, $S_{\Phi^k}=M_d$ if and only if $N^k\ge d$.
 \end{theorem}
 \begin{proof}
@@ -1840,7 +2012,7 @@ Then $\sum_rA_r^*A_r=I$. For each $x$ there is a product of $k$ of these operato
 
 Unital channels cannot differ forever after they have agreed for $2d-2$ powers, by Corollary \ref{cor:invariant}. They can still differ for the first time at a power that is not bounded by a linear function of $d$.
 
-\begin{theorem}\label{thm:unital}
+\begin{theorem}\label{thm:unital}\isa{Unital_Pair}{unital_pair_late_difference}{281}
 Let $r\ge1$, $M=r+2$, $l\ge(2r+1)M$, and $d=3l+2r-1$. There are two unital classical channels on $d$ symbols with $S_{\Phi_1^k}=S_{\Phi_2^k}$ for all $k<Ml$ and $S_{\Phi_1^k}\ne S_{\Phi_2^k}$ for $k=Ml$.
 \end{theorem}
 
@@ -1854,7 +2026,7 @@ The entries for $7\le d\le9$ are the best pairs found by a search. For $d=9$ the
 
 \subsection*{Dimension three} For $d=3$ three powers are enough, as for classical channels.
 
-\begin{theorem}\label{thm:three}
+\begin{theorem}\label{thm:three}\isa{Dimension_Three/Two_Dimensional_First_System}{three_powers_determine_all}{9}\isa{Dimension_Three/Two_Powers_Dimension_Three}{two_powers_are_not_enough}{48}
 Let $\Phi_1,\Phi_2:M_3\to M_3$ be channels with $S_{\Phi_1^k}=S_{\Phi_2^k}$ for $k=1,2,3$. Then the systems agree for all $k$. Two powers are not enough.
 \end{theorem}
 
@@ -1862,7 +2034,7 @@ Let $\Phi_1,\Phi_2:M_3\to M_3$ be channels with $S_{\Phi_1^k}=S_{\Phi_2^k}$ for 
 
 \subsection*{Dimension four} For classical channels on four symbols, four powers are enough. For quantum channels they are not.
 
-\begin{theorem}\label{thm:four}
+\begin{theorem}\label{thm:four}\isa{Dimension_Four_Powers}{four_powers_are_not_enough}{427}
 There are unital channels $\Phi_1,\Phi_2$ on $M_4$ with $S_{\Phi_1^k}=S_{\Phi_2^k}$ for $k\le4$ and $S_{\Phi_1^k}\neq S_{\Phi_2^k}$ for all $k\ge5$. So $n(4)\ge5$.
 \end{theorem}
 \begin{proof}
@@ -1891,7 +2063,7 @@ The channel $\Phi_1$ has the Kraus operators $VP,VP'$, and $\Phi_2$ has the Krau
 
 \subsection*{Dimensions six to nine} The next pairs of channels have two Kraus operators. Let $e$ be the projection onto a unit vector $v_0$, let $V$ be unitary, and let $\K=V\cdot\spn\{e,I-e\}$. Put $v_i=(V^*)^iv_0$ and $\mu_i=\ip{v_0}{v_i}$.
 
-\begin{lemma}\label{lem:edges}
+\begin{lemma}\label{lem:edges}\isa{Projection_Orbits}{orbit_system}{49}
 $S_k$ is spanned by $I$ and the operators $v_iv_j^*$ with $(i,j)\in E_k$. Here $E_1=\{(0,0)\}$, and $E_{k+1}$ consists of $(0,0)$ and, for every $(i,j)\in E_k$, of $(i+1,j+1)$, of $(0,j+1)$ if $\mu_{i+1}\ne0$, and of $(i+1,0)$ if $\mu_{j+1}\neq0$.
 \end{lemma}
 \begin{proof}
@@ -1900,7 +2072,7 @@ $S_{k+1}$ is spanned by $Y,eY,Ye,eYe$ for $Y\in V^*S_kV$. For $Y=I$ this gives $
 
 Since $\ip{v_i}{v_j}=\mu_{j-i}$ for $i\le j$, the numbers $\mu_1,\dots,\mu_{d-1}$ determine $v_0,\dots,v_{d-1}$ up to a unitary. Suppose that these vectors are linearly independent, and let $v_0'$ be the component of $v_0$ orthogonal to $v_1,\dots,v_{d-1}$. Then $v_d=w+zv_0'$, where $w\in\spn(v_1,\dots,v_{d-1})$ is determined by the $\mu_i$ and $\abs z=1$. So $V$ is determined by the numbers $\mu_i$ and $z$.
 
-\begin{theorem}\label{thm:small}
+\begin{theorem}\label{thm:small}\isa{Small_Dimension_Pairs}{pair_dimension_6}{59}\isa{Small_Dimension_Pairs}{pair_dimension_7}{123}\isa{Small_Dimension_Pairs}{pair_dimension_8}{188}\isa{Small_Dimension_Pairs}{pair_dimension_9}{260}
 There are pairs of unital channels on $M_d$ whose systems first differ at the power $8$, $10$, $11$, and $13$ for $d=6$, $7$, $8$, and $9$, respectively. In particular $n(6)\ge8$, $n(7)\ge10$, and $n(8)\ge11$.
 \end{theorem}
 \begin{proof}
@@ -1923,7 +2095,7 @@ In the coordinates $v_0,\dots,v_{d-1}$ the matrices of $V^*$, $e$, and $I$ are r
 \subsection*{Steps of dimension one} The upper bound $d^2-2$ only uses that every strict step of the sequence $S_k$ adds at least one dimension. For classical channels every strict step adds at least two. So the question is how often a step adds exactly one dimension. The next theorem bounds the steps that add a central element. Let $S_0=\C I$, let $Z(\A_k)$ be the centre of $\A_k$, and let $\rank\A_k$ be the dimension of a maximal abelian subalgebra of $\A_k$. Put
 \[ c_k=\dim\bigl(S_{k+1}\cap Z(\A_{k+1})\bigr)-\dim\bigl(S_k\cap Z(\A_{k+1})\bigr).\]
 
-\begin{theorem}\label{thm:central}
+\begin{theorem}\label{thm:central}\isa{Central_Steps}{central_steps}{47}
 Let $\A_\infty$ be the largest of the algebras $\A_k$. Then $\sum_{k\ge0}c_k\le\rank\A_\infty-1\le d-1$.
 \end{theorem}
 \begin{proof}
@@ -1934,7 +2106,7 @@ Let $D$ be a maximal abelian subalgebra of $\A$. Since $Z'$ commutes with $\A'\s
 Now sum over $k$ with $\delta_0=0$ and $\rank\A_0=1$.
 \end{proof}
 
-\noindent Steps of dimension one with $c_k=0$ exist. Take the channel on $M_d$ with Kraus operators $U(Q-E_{00})$, $UE_{00}$, and $(d-1)^{-1/2}E_{y,d-1}$ for $0\le y\le d-2$. Here $U$ is the cyclic shift of $e_0,\dots,e_{d-2}$, and $Q$ is the projection onto their span. For $d\ge4$ the dimensions of $S_0,S_1,S_2,\dots$ are $1,2d+1,2d+2,\dots,3d-2$, and all $S_k$ with $k\ge1$ generate $M_d$.
+\noindent Steps of dimension one with $c_k=0$ exist. Take the channel on $M_d$ with Kraus operators $U(Q-E_{00})$, $UE_{00}$, and $(d-1)^{-1/2}E_{y,d-1}$ for $0\le y\le d-2$. Here $U$ is the cyclic shift of $e_0,\dots,e_{d-2}$, and $Q$ is the projection onto their span. For $d\ge4$ the dimensions of $S_0,S_1,S_2,\dots$ are $1,2d+1,2d+2,\dots,3d-2$, and all $S_k$ with $k\ge1$ generate $M_d$~\isa{One_Dimensional_Steps}{one_dimensional_steps}{87}.
 
 \section{Three powers in dimension three}\label{sec:three}
 
@@ -1942,7 +2114,7 @@ This section proves Theorem \ref{thm:three}. We use the notation of Section \ref
 
 \subsection{The case \texorpdfstring{$\dim S_1=2$}{dim S1 = 2}}
 
-\begin{theorem}\label{thm:dimtwo}
+\begin{theorem}\label{thm:dimtwo}\isa{Dimension_Three/Two_Dimensional_First_System}{two_dimensional_form}{120}\isa{Dimension_Three/Two_Dimensional_First_System}{two_dimensional_table}{303}
 Let $\Phi:M_3\to M_3$ be a channel with $\dim S_1=2$. Then $\K=V\cdot\spn\{I,e\}$ for a unitary $V$ and the projection $e$ onto a unit vector $v_0$. Put $v_1=V^*v_0$ and $v_2=V^*v_1$. The dimensions of $S_1,S_2,\dots$ are as follows.
 \begin{center}
 \begin{tabular}{ll}
@@ -1973,11 +2145,11 @@ The second and the third row can share $v_0$ and $v_1$, hence $S_1$ and $S_2$, a
 
 \subsection{The main step}
 
-\begin{proposition}\label{prop:three}
+\begin{proposition}\label{prop:three}\isa{Dimension_Three/Three_Systems}{three_systems_form}{163}
 Let $\Phi:M_3\to M_3$ be a channel with $\dim N_3\ge2$. Then $S_1=S_2$, or $S_2=S_3$, or $\K=V\cdot\spn\{I,e\}$ with a unitary $V$ and the projection $e$ onto a unit vector.
 \end{proposition}
 
-\begin{theorem}\label{thm:eight}
+\begin{theorem}\label{thm:eight}\isa{Dimension_Three/Three_Systems}{third_system_dimension}{250}
 There is no channel on $M_3$ with $S_1\subsetneq S_2\subsetneq S_3$, $\dim S_1\ge3$, and $\dim S_3\le7$.
 \end{theorem}
 \begin{proof}
@@ -2001,7 +2173,7 @@ The rest of this section proves Proposition \ref{prop:three}. We assume $\dim N_
 
 In this subsection $S_1$ is irreducible and $N_2\neq N_1$. We show that $N_3=N_2$.
 
-\begin{lemma}\label{lem:prop3}
+\begin{lemma}\label{lem:prop3}\isa{Dimension_Three/Pure_Pairs}{proportional_images}{18}
 There are no linear functional $\lambda$ on $\K$, linearly independent vectors $a,b$, and vectors $\alpha,\beta$ with $Aa=\lambda(A)\alpha$ and $Ab=\lambda(A)\beta$ for all $A\in\K$.
 \end{lemma}
 \begin{proof}
@@ -2021,8 +2193,8 @@ and $\Tr M_0WM_0^*=\abs\alpha^2\Tr W=0$. So $N_1$ consists of the matrices $W$ w
 \begin{corollary}\label{cor:pure}
 Let $u,v$ be linearly independent pure vectors with $\K u=\C u'$ and $\K v=\C v'$.
 \begin{enumerate}
-\item There is an $A\in\K$ with $Au=u'$ and $Av=0$.
-\item If $u'\perp v'$ and $cu+dv$ is pure, then $c=0$ or $d=0$.
+\item \isa{Dimension_Three/Pure_Pairs}{pure_independent}{49} There is an $A\in\K$ with $Au=u'$ and $Av=0$.
+\item \isa{Dimension_Three/Pure_Pairs}{pure_in_plane}{86} If $u'\perp v'$ and $cu+dv$ is pure, then $c=0$ or $d=0$.
 \end{enumerate}
 \end{corollary}
 \begin{proof}
@@ -2260,7 +2432,18 @@ For $\frac1{20}\le t<1$ there is also a computer proof of Theorem \ref{thm:main}
 
 Other statements were tested by programs that the proofs do not use. The program \texttt{two\_cycles.py} checks Theorem \ref{thm:lower} for $86$ pairs $(a,b)$ in part (1) and $54$ pairs in part (2). The program \texttt{index\_sharp.py} confirms Theorem \ref{thm:index} in exact arithmetic for $d\le7$, \texttt{quantum4.py} confirms Theorem \ref{thm:four} for $\cos\theta=\frac35$, and \texttt{unital\_pair.py} and \texttt{unital\_pair.cpp} check Theorem \ref{thm:unital} for $r\le10$. The identities in Proposition \ref{prop:etf} were tested on numerical decompositions for $d=3$. The program \texttt{limits.py} tests \eqref{eq:two} and the other identities in Section \ref{sec:zeroproof} on decompositions for $d=3$ and $d=8$ and on random unitary matrices $P$ as in Lemma \ref{lem:cyc}. These tests do not cover the estimates for $t_n\to0$ in the proof of Theorem \ref{thm:zero}. The main step of the proof of Theorem \ref{thm:three} was tested in floating point by \texttt{verify3.py}. The programs are in the ancillary files of this paper on arXiv.
 
-\subsection*{Acknowledgements} I thank Vern Paulsen for posing the problems, for his comments, and for Proposition \ref{prop:path}. I used the large language model Claude (Anthropic) to search for proofs and counterexamples, to write the programs, and to draft the text. I take full responsibility for the contents.
+\subsection*{Formal proofs} Every theorem, proposition, and corollary of this paper has a formal proof in Isabelle/HOL \cite{NPW}. The theories use the version Isabelle2026 and its analysis library, and they are available at \url{https://github.com/brydustin/entanglement-breaking-rank}. The formal proofs use no additional axioms and no results of external programs, and they include the results from the literature on which they depend. In particular Proposition \ref{prop:small} and Theorem \ref{thm:small} are proved there without the programs of Table \ref{tab:trust}. The links in this paper point to a fixed version of the theories.
+
+The following parts are not formalized.
+\begin{itemize}
+\item The classical values in Table \ref{tab:n}, apart from the bounds that follow from the theorems.
+\item The numerical results, including the nondegeneracy of the tested SICs.
+\item The statement in Remark \ref{rem:semialg} that the decompositions can be chosen to depend continuously on $t$ and to converge.
+\item The second proofs in the appendices, apart from the lemmas with an icon.
+\end{itemize}
+A lemma or a part of a lemma without an icon is proved in the text, and the formal proof uses it in another form or not at all.
+
+\subsection*{Acknowledgements} I thank Vern Paulsen for posing the problems, for his comments, and for Proposition \ref{prop:path}. I used the large language model Claude (Anthropic) to search for proofs and counterexamples, to write the programs, to formalize the results in Isabelle/HOL, and to draft the text. I take full responsibility for the contents.
 
 \appendix
 \section{Second proofs for the limit \texorpdfstring{$t\to0$}{t to 0}}\label{app:zero}
@@ -2423,7 +2606,7 @@ This appendix contains a second proof of Theorem \ref{thm:eight}. We use the not
 
 \subsection{A rank-one matrix in \texorpdfstring{$N_1$}{N1}}
 
-\begin{lemma}\label{lem:rankone}
+\begin{lemma}\label{lem:rankone}\isa{Dimension_Three/Rank_One_In_Complement}{rank_one_in_complement}{267}
 If $S_1\ne S_2$ and $S_3\neq M_3$, then $N_1$ contains a rank-one matrix $xy^*$.
 \end{lemma}
 \begin{proof}
@@ -2453,7 +2636,7 @@ We use the following conventions.
 \item For linear functionals $f,g$ on $\mathcal M$, the form $f\bar g$ sends $(A,B)$ to $f(A)\overline{g(B)}$.
 \end{itemize}
 
-\begin{lemma}\label{lem:protected}
+\begin{lemma}\label{lem:protected}\isa{Dimension_Three/Irreducible_Planes}{no_protected_plane}{10}
 If $S_1$ is irreducible, then no plane is protected. So $P_RS_1P_R$ and $P_R\mathcal TP_R$ have dimension at least $2$ for every plane $R$.
 \end{lemma}
 \begin{proof}
@@ -2694,7 +2877,7 @@ As $-\frac15\le t<1$ and $t\neq0$, we have $T=\frac{16t}{5+t}\in[-\frac23,\frac8
 \section{Second proofs of four statements}\label{app:other}
 
 \begin{proof}[Second proof of Proposition \ref{prop:path}]
-Let $\mathcal F$ be the space of families $(x_k)_{k=1}^{d^2}$ of unit vectors in $\C^d$ with $\sum_kx_kx_k^*=dI$. It is path-connected by a theorem of Cahill, Mixon, and Strawn \cite[Theorem 1.1]{CMS}. It contains the SIC $(s_k)$ and, for an enumeration $k\mapsto(i,j)$ of the pairs of indices, the families $(e_i)$ and $(e_j)$. Let $(x_k(s))$ and $(y_k(s))$ be paths in $\mathcal F$ from $(e_i)$ to $(s_k)$ and from $(e_j)$ to $(s_k)$. The maps
+Let $\mathcal F$ be the space of families $(x_k)_{k=1}^{d^2}$ of unit vectors in $\C^d$ with $\sum_kx_kx_k^*=dI$. It is path-connected by a theorem of Cahill, Mixon, and Strawn \cite[Theorem 1.1]{CMS}~\isa{Unit_Norm_Frames}{unit_norm_tight_frames_path_connected}{544}. It contains the SIC $(s_k)$ and, for an enumeration $k\mapsto(i,j)$ of the pairs of indices, the families $(e_i)$ and $(e_j)$. Let $(x_k(s))$ and $(y_k(s))$ be paths in $\mathcal F$ from $(e_i)$ to $(s_k)$ and from $(e_j)$ to $(s_k)$. The maps
 \[ \Psi_s(X)=\frac1d\sum_{k=1}^{d^2}x_k(s)y_k(s)^*\,X\,y_k(s)x_k(s)^* \]
 are completely positive. They are trace-preserving because $\sum_ky_k(s)y_k(s)^*=dI$, and unital because $\sum_kx_k(s)x_k(s)^*=dI$. Moreover $\Psi_0(X)=\frac1d\Tr(X)I$, and $\Psi_1(X)=\frac1d\sum_ks_ks_k^*Xs_ks_k^*=\frac1{d+1}(\Tr(X)I+X)$ by the defining property of a SIC \cite{PPPR}.
 \end{proof}
@@ -2733,6 +2916,7 @@ For $\B\cong M_{n_1}\oplus\dots\oplus M_{n_c}$ put $f(\B)=2(n_1+\dots+n_c)-c$. T
 \bibitem{LPT} R. H. Levene, V. I. Paulsen, and I. G. Todorov, \emph{Complexity and capacity bounds for quantum channels}, IEEE Trans. Inform. Theory \textbf{64} (2018), 6917--6928, arXiv:1710.06456.
 \bibitem{Ma} Q. Ma, \emph{Orthogonal bases of symmetric unitary matrices in odd dimensions and the mixed-unitary rank of the symmetric Werner--Holevo channel}, preprint (2026), \url{https://doi.org/10.5281/zenodo.24246318}.
 \bibitem{Ni} J. Nicolas, \emph{The maximum mixed-unitary rank at fixed Choi rank}, preprint (2026), \url{https://github.com/JeromeNicolas2026/maximum-mixed-unitary-rank}.
+\bibitem{NPW} T. Nipkow, L. C. Paulson, and M. Wenzel, \emph{Isabelle/HOL: a proof assistant for higher-order logic}, Lecture Notes in Comput. Sci. \textbf{2283}, Springer, Berlin, 2002.
 \bibitem{OAI} OpenAI, \emph{Entanglement with zero distillable secret key in local dimension ten}, manuscript (2026), \url{https://github.com/openai/math}.
 \bibitem{PPPR} S. K. Pandey, V. I. Paulsen, J. Prakash, and M. Rahaman, \emph{Entanglement breaking rank and the existence of SIC POVMs}, J. Math. Phys. \textbf{61} (2020), 042203, arXiv:1805.04583.
 \bibitem{P} V. I. Paulsen, \emph{Four problems about quantum channels}, lecture slides, QOAq Copenhagen, March 20, 2026.

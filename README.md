@@ -79,7 +79,7 @@ isabelle build -d . Entanglement_Breaking_Rank_Dimension_Three Entanglement_Brea
 
 ## Paper
 
-The directory `paper` contains the paper with the proofs in ordinary mathematical language (`paper.pdf`, `paper.tex`) and its programs (`anc`).
+The directory `paper` contains the paper with the proofs in ordinary mathematical language (`paper.pdf`, `paper.tex`) and its programs (`anc`). The Isabelle icons in the paper are links to the corresponding theorems in this repository.
 
 ## Author
 
